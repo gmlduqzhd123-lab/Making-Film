@@ -46,23 +46,26 @@
     for (const para of String(text || '').split('\n')) {
       const words = para.split(/\s+/).filter(Boolean);
       if (!words.length) { lines.push(''); continue; }
-      let line = words[0];
-      for (let i = 1; i < words.length; i++) {
-        const test = line + ' ' + words[i];
-        if (ctx.measureText(test).width <= maxWidth) line = test;
-        else { lines.push(line); line = words[i]; }
-      }
-      // Break overly long single tokens if needed
-      if (ctx.measureText(line).width > maxWidth) {
-        let cur = '';
-        for (const ch of Array.from(line)) {
-          if (ctx.measureText(cur + ch).width > maxWidth && cur) { lines.push(cur); cur = ch; }
-          else cur += ch;
+      let line = '';
+      for (const word of words) {
+        const test = line ? line + ' ' + word : word;
+        if (ctx.measureText(test).width <= maxWidth) {
+          line = test;
+        } else {
+          if (line) lines.push(line);
+          if (ctx.measureText(word).width <= maxWidth) {
+            line = word;
+          } else {
+            let cur = '';
+            for (const ch of Array.from(word)) {
+              if (ctx.measureText(cur + ch).width > maxWidth && cur) { lines.push(cur); cur = ch; }
+              else cur += ch;
+            }
+            line = cur;
+          }
         }
-        if (cur) lines.push(cur);
-      } else {
-        lines.push(line);
       }
+      if (line) lines.push(line);
     }
     return lines;
   }
@@ -96,6 +99,7 @@
     const unit = Math.min(W, H);
     const isPortrait = H > W;
     const fontFamily = "Arial, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif";
+    const subStyle = project.subtitleStyle || { position: 'bottom', size: 'normal', theme: 'box' };
 
     // Backdrop
     ctx.save();
@@ -113,7 +117,6 @@
     ctx.arc(W * 0.95, H * 0.95, W * 0.2, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Scene image with animation
     const drawAnimatedImage = (bx, by, bw, bh, radius = 0) => {
       if (!img) return;
       ctx.save();
@@ -143,7 +146,7 @@
 
     const shadeStrength = Math.max(0, Math.min(1, (scene.shade ?? 65) / 100));
     if (hasImg && layout === 'split') {
-      const mx = W * 0.06, topY = H * 0.16, subReserve = showSubs && scene.narration ? H * 0.15 : H * 0.08;
+      const mx = W * 0.06, topY = H * 0.16, subReserve = showSubs && scene.narration && subStyle.position !== 'top' ? H * 0.16 : H * 0.08;
       const box = isPortrait
         ? { x: mx, y: H * 0.44, w: W - mx * 2, h: H - H * 0.44 - subReserve }
         : { x: W * 0.48, y: topY, w: W * 0.46, h: H - topY - subReserve };
@@ -168,7 +171,6 @@
       ctx.fillRect(0, 0, W, H);
     }
 
-    // Text color
     const textColor = (hasImg && layout !== 'split') ? '#ffffff' : defaultText;
     const kickerColor = (hasImg && layout !== 'split') ? '#c7e9ed' : accent;
 
@@ -201,9 +203,9 @@
     const copyMaxW = (hasImg && layout === 'split' && !isPortrait) ? W * 0.37 : (hasQr && !isPortrait ? W * 0.6 : W * 0.84);
     const captionSize = Math.round(layout === 'focus' ? unit * 0.052 : (layout === 'split' ? unit * 0.058 : unit * 0.078));
     const kickerSize = Math.round(unit * 0.03);
-    const titleSize = Math.round(unit * 0.03);
+    const titleSize = Math.round(unit * 0.028);
     const copyY = layout === 'focus'
-      ? H * (showSubs && scene.narration ? 0.62 : 0.72)
+      ? H * (showSubs && scene.narration && subStyle.position !== 'top' ? 0.62 : 0.72)
       : (layout === 'split' && isPortrait ? H * 0.14 : H * 0.24);
 
     ctx.save();
@@ -229,11 +231,46 @@
     const lineH = captionSize * 1.32;
     lines.forEach((line, idx) => ctx.fillText(line, 0, kickerSize * 1.7 + idx * lineH));
 
+    // Wrapped subline (prevents long URLs from colliding with QR card)
     ctx.globalAlpha *= 0.86;
     ctx.font = `500 ${titleSize}px ${fontFamily}`;
     const subline = scene.type === 'cta' ? (project.url || project.title) : project.title;
-    ctx.fillText(subline, 0, kickerSize * 1.7 + lines.length * lineH + unit * 0.02);
+    const sublineLines = wrapLines(ctx, subline, copyMaxW).slice(0, 2);
+    const subBaseY = kickerSize * 1.7 + lines.length * lineH + unit * 0.02;
+    sublineLines.forEach((line, idx) => ctx.fillText(line, 0, subBaseY + idx * titleSize * 1.35));
     ctx.restore();
+
+    // Spotlight callout annotation
+    if (scene.callout && Number(scene.callout.w) > 0) {
+      const c = scene.callout;
+      const cx = (Number(c.x) || 0) / 100 * W;
+      const cy = (Number(c.y) || 0) / 100 * H;
+      const cw = Math.max(20, (Number(c.w) || 24) / 100 * W);
+      const ch = Math.max(20, (Number(c.h) || 16) / 100 * H);
+      ctx.save();
+      roundRectPath(ctx, cx, cy, cw, ch, 12);
+      ctx.fillStyle = 'rgba(255, 184, 77, 0.16)';
+      ctx.fill();
+      ctx.lineWidth = Math.max(3, unit * 0.005);
+      ctx.strokeStyle = '#ffb84d';
+      ctx.stroke();
+      if (String(c.label || '').trim()) {
+        const lblFont = Math.round(unit * 0.026);
+        ctx.font = `800 ${lblFont}px ${fontFamily}`;
+        const tw = ctx.measureText(c.label).width;
+        const pw = tw + lblFont * 1.4, ph = lblFont * 1.75;
+        const px = Math.min(W - pw - 10, Math.max(10, cx));
+        const py = Math.max(10, cy - ph - 8);
+        roundRectPath(ctx, px, py, pw, ph, ph / 2);
+        ctx.fillStyle = '#ffb84d';
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(c.label, px + lblFont * 0.7, py + ph / 2);
+      }
+      ctx.restore();
+    }
 
     // CTA QR code card
     if (hasQr) {
@@ -255,23 +292,34 @@
       ctx.restore();
     }
 
-    // Bottom subtitle
+    // Subtitle with customizable position, size, and theme
     if (showSubs && scene.narration) {
-      const subFont = Math.round(unit * 0.032);
-      ctx.font = `600 ${subFont}px ${fontFamily}`;
-      const subLines = wrapLines(ctx, scene.narration, W * 0.8).slice(0, 2);
+      const large = subStyle.size === 'large';
+      const subFont = Math.round(unit * (large ? 0.044 : 0.032));
+      ctx.font = `${large ? '700' : '600'} ${subFont}px ${fontFamily}`;
+      const subLines = wrapLines(ctx, scene.narration, W * 0.82).slice(0, 2);
       const boxH = subLines.length * subFont * 1.45 + subFont * 0.9;
-      const boxW = Math.min(W * 0.86, Math.max(...subLines.map(l => ctx.measureText(l).width)) + subFont * 2.4);
-      const bx = (W - boxW) / 2, by = H * 0.94 - boxH;
+      const boxW = Math.min(W * 0.88, Math.max(...subLines.map(l => ctx.measureText(l).width)) + subFont * 2.4);
+      const bx = (W - boxW) / 2;
+      const by = subStyle.position === 'top' ? H * 0.125 : H * 0.94 - boxH;
       ctx.save();
-      roundRectPath(ctx, bx, by, boxW, boxH, 10);
-      ctx.fillStyle = 'rgba(10, 18, 43, 0.82)';
-      ctx.fill();
+      if (subStyle.theme !== 'outline') {
+        roundRectPath(ctx, bx, by, boxW, boxH, 10);
+        ctx.fillStyle = 'rgba(10, 18, 43, 0.82)';
+        ctx.fill();
+      }
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       subLines.forEach((line, idx) => {
-        ctx.fillText(line, W / 2, by + subFont * 0.45 + (idx + 0.5) * subFont * 1.45);
+        const ty = by + subFont * 0.45 + (idx + 0.5) * subFont * 1.45;
+        if (subStyle.theme === 'outline') {
+          ctx.lineWidth = Math.max(4, subFont * 0.18);
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
+          ctx.lineJoin = 'round';
+          ctx.strokeText(line, W / 2, ty);
+        }
+        ctx.fillText(line, W / 2, ty);
       });
       ctx.restore();
     }
@@ -291,7 +339,7 @@
 
   Y.canExportVideo = () => typeof HTMLCanvasElement !== 'undefined' && typeof MediaRecorder !== 'undefined' && typeof HTMLCanvasElement.prototype.captureStream === 'function';
 
-  Y.exportVideo = async (project, { quality = '720p', showSubtitles = true, onProgress, previewCanvas, signal } = {}) => {
+  Y.exportVideo = async (project, { quality = '720p', showSubtitles = true, onProgress, onTabHidden, previewCanvas, signal } = {}) => {
     if (!Y.canExportVideo()) throw new Error('이 브라우저는 로컬 동영상 녹화를 지원하지 않습니다. 최신 Chrome 또는 Edge를 사용해 주세요.');
     if (!project.scenes.length) throw new Error('먼저 영상 구성을 만들어 주세요.');
 
@@ -309,7 +357,6 @@
     shotCanvas.width = W; shotCanvas.height = H;
     const shotCtx = shotCanvas.getContext('2d');
 
-    // Preload images & QR
     const imgMap = new Map();
     await Promise.all(project.images.map(async item => {
       const loaded = await loadImage(item.src);
@@ -319,7 +366,13 @@
     const qrUrl = (project.showEndingQr !== false && safeUrl && Y.qrSvgDataUrl) ? Y.qrSvgDataUrl(safeUrl) : '';
     const qrImg = qrUrl ? await loadImage(qrUrl) : null;
 
-    // Prepare mixed audio stream (BGM + scene SFX + scene Voice)
+    // Optional Wake Lock & background-tab warning
+    let wakeLock = null;
+    try { wakeLock = await navigator.wakeLock?.request?.('screen'); } catch {}
+    const onVisibility = () => { if (document.hidden) onTabHidden?.(); };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    // Prepare mixed audio stream (BGM with automatic ducking + scene SFX + scene Voice)
     let audioCtx = null, dest = null;
     const scheduledSources = [];
     const totalDuration = Math.max(0.5, Number(project.duration) || 5);
@@ -333,53 +386,69 @@
         dest = audioCtx.createMediaStreamDestination();
         const now = audioCtx.currentTime + 0.08;
 
-        if (project.bgm?.src) {
-          const buf = await decodeAudio(audioCtx, project.bgm.src);
-          if (buf) {
-            const src = audioCtx.createBufferSource();
-            src.buffer = buf;
-            src.loop = !!project.bgmLoop;
-            const gain = audioCtx.createGain();
-            const vol = Math.max(0, Math.min(1, (project.bgmVolume ?? 35) / 100));
-            const fi = Math.max(0.02, Math.min(totalDuration / 2, Number(project.bgmFadeIn) || 0.02));
-            const fo = Math.max(0.02, Math.min(totalDuration / 2, Number(project.bgmFadeOut) || 0.02));
-            gain.gain.setValueAtTime(0.0001, now);
-            gain.gain.linearRampToValueAtTime(vol, now + fi);
-            gain.gain.setValueAtTime(vol, Math.max(now + fi, now + totalDuration - fo));
-            gain.gain.linearRampToValueAtTime(0.0001, now + totalDuration);
-            src.connect(gain);
-            gain.connect(dest);
-            src.start(now, 0, totalDuration);
-            scheduledSources.push(src);
-          }
-        }
-
+        // Decode voice clips first so BGM ducking windows are exact
+        const voiceWindows = [];
         for (const s of project.scenes) {
-          if (s.sfx?.src) {
-            const buf = await decodeAudio(audioCtx, s.sfx.src);
-            if (buf) {
-              const src = audioCtx.createBufferSource();
-              src.buffer = buf;
-              const gain = audioCtx.createGain();
-              gain.gain.value = Math.max(0.2, Math.min(1, (project.bgmVolume ?? 50) / 100));
-              src.connect(gain);
-              gain.connect(dest);
-              src.start(now + s.start);
-              scheduledSources.push(src);
-            }
-          }
           if (s.voice?.src) {
             const buf = await decodeAudio(audioCtx, s.voice.src);
             if (buf) {
+              const dur = Math.min(buf.duration, s.duration);
               const src = audioCtx.createBufferSource();
               src.buffer = buf;
               const gain = audioCtx.createGain();
               gain.gain.value = 1;
               src.connect(gain);
               gain.connect(dest);
-              src.start(now + s.start, 0, Math.min(buf.duration, s.duration));
+              src.start(now + s.start, 0, dur);
+              scheduledSources.push(src);
+              voiceWindows.push([s.start, s.start + dur]);
+            }
+          }
+          if (s.sfx?.src) {
+            const buf = await decodeAudio(audioCtx, s.sfx.src);
+            if (buf) {
+              const src = audioCtx.createBufferSource();
+              src.buffer = buf;
+              const gain = audioCtx.createGain();
+              gain.gain.value = Math.max(0.25, Math.min(1, (project.bgmVolume ?? 50) / 100));
+              src.connect(gain);
+              gain.connect(dest);
+              src.start(now + s.start);
               scheduledSources.push(src);
             }
+          }
+        }
+
+        if (project.bgm?.src) {
+          const buf = await decodeAudio(audioCtx, project.bgm.src);
+          if (buf) {
+            const src = audioCtx.createBufferSource();
+            src.buffer = buf;
+            src.loop = !!project.bgmLoop;
+            const fadeGain = audioCtx.createGain();
+            const duckGain = audioCtx.createGain();
+            const vol = Math.max(0, Math.min(1, (project.bgmVolume ?? 35) / 100));
+            const fi = Math.max(0.02, Math.min(totalDuration / 2, Number(project.bgmFadeIn) || 0.02));
+            const fo = Math.max(0.02, Math.min(totalDuration / 2, Number(project.bgmFadeOut) || 0.02));
+            fadeGain.gain.setValueAtTime(0.0001, now);
+            fadeGain.gain.linearRampToValueAtTime(vol, now + fi);
+            fadeGain.gain.setValueAtTime(vol, Math.max(now + fi, now + totalDuration - fo));
+            fadeGain.gain.linearRampToValueAtTime(0.0001, now + totalDuration);
+
+            // Automatic BGM ducking (32%) during teacher voice narration
+            duckGain.gain.setValueAtTime(1, now);
+            for (const [vs, ve] of voiceWindows) {
+              const ramp = 0.15;
+              duckGain.gain.setValueAtTime(1, now + Math.max(0, vs - ramp));
+              duckGain.gain.linearRampToValueAtTime(0.32, now + vs);
+              duckGain.gain.setValueAtTime(0.32, now + Math.max(vs, ve - ramp));
+              duckGain.gain.linearRampToValueAtTime(1, now + Math.min(totalDuration, ve + ramp));
+            }
+            src.connect(fadeGain);
+            fadeGain.connect(duckGain);
+            duckGain.connect(dest);
+            src.start(now, 0, totalDuration);
+            scheduledSources.push(src);
           }
         }
       } catch {
@@ -397,16 +466,22 @@
     const chunks = [];
     recorder.ondataavailable = ev => { if (ev.data?.size) chunks.push(ev.data); };
 
+    const cleanup = () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      wakeLock?.release?.().catch(() => {});
+      scheduledSources.forEach(s => { try { s.stop(); } catch {} });
+      videoStream.getTracks().forEach(t => t.stop());
+      audioCtx?.close().catch(() => {});
+    };
+
     const finished = new Promise((resolve, reject) => {
       recorder.onstop = () => {
-        scheduledSources.forEach(s => { try { s.stop(); } catch {} });
-        videoStream.getTracks().forEach(t => t.stop());
-        audioCtx?.close().catch(() => {});
+        cleanup();
         if (signal?.aborted) { reject(new Error('동영상 녹화를 취소했습니다.')); return; }
         const mime = (codec?.mime || recorder.mimeType || 'video/webm').split(';')[0];
         resolve({ blob: new Blob(chunks, { type: mime }), ext: mime.includes('mp4') ? 'mp4' : 'webm', label: mime.includes('mp4') ? 'MP4' : 'WebM' });
       };
-      recorder.onerror = () => reject(new Error('동영상 인코딩 중 오류가 발생했습니다.'));
+      recorder.onerror = () => { cleanup(); reject(new Error('동영상 인코딩 중 오류가 발생했습니다.')); };
     });
 
     recorder.start(250);

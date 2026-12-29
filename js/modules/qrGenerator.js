@@ -1,4 +1,4 @@
-// Pure Vanilla JS ISO/IEC 18004 QR Code encoder (Byte mode, ECC Level M, Versions 1-10).
+// Pure Vanilla JS ISO/IEC 18004 QR Code encoder (Byte mode, V1-V10 ECC M + V11-V14 ECC L fallback up to 458 UTF-8 bytes).
 (() => {
   const Y = window.YVM;
   const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
@@ -38,18 +38,22 @@
     return rem;
   }
 
-  // [version, dataCodewords, ecPerBlock, [[blockCount, dataPerBlock], ...], alignmentCenters]
+  // [version, eccBits (0b00=M, 0b01=L), dataCodewords, ecPerBlock, [[blockCount, dataPerBlock], ...], alignmentCenters]
   const SPECS = [
-    [1,  16, 10, [[1, 16]], []],
-    [2,  28, 16, [[1, 28]], [6, 18]],
-    [3,  44, 26, [[1, 44]], [6, 22]],
-    [4,  64, 18, [[2, 32]], [6, 26]],
-    [5,  86, 24, [[2, 43]], [6, 30]],
-    [6, 108, 16, [[4, 27]], [6, 34]],
-    [7, 124, 18, [[4, 31]], [6, 22, 38]],
-    [8, 154, 22, [[2, 38], [2, 39]], [6, 24, 42]],
-    [9, 182, 22, [[3, 36], [2, 37]], [6, 26, 46]],
-    [10, 216, 26, [[4, 43], [1, 44]], [6, 28, 50]]
+    [1,  0b00, 16,  10, [[1, 16]], []],
+    [2,  0b00, 28,  16, [[1, 28]], [6, 18]],
+    [3,  0b00, 44,  26, [[1, 44]], [6, 22]],
+    [4,  0b00, 64,  18, [[2, 32]], [6, 26]],
+    [5,  0b00, 86,  24, [[2, 43]], [6, 30]],
+    [6,  0b00, 108, 16, [[4, 27]], [6, 34]],
+    [7,  0b00, 124, 18, [[4, 31]], [6, 22, 38]],
+    [8,  0b00, 154, 22, [[2, 38], [2, 39]], [6, 24, 42]],
+    [9,  0b00, 182, 22, [[3, 36], [2, 37]], [6, 26, 46]],
+    [10, 0b00, 216, 26, [[4, 43], [1, 44]], [6, 28, 50]],
+    // Automatic ECC Level L fallback for long URLs (214..458 UTF-8 bytes)
+    [11, 0b01, 324, 20, [[4, 81]], [6, 30, 54]],
+    [12, 0b01, 370, 24, [[2, 92], [2, 93]], [6, 32, 58]],
+    [14, 0b01, 461, 30, [[3, 115], [1, 116]], [6, 26, 46, 66]]
   ];
 
   const MASKS = [
@@ -74,9 +78,9 @@
 
   function encodeMatrix(text) {
     const bytes = new TextEncoder().encode(String(text || ''));
-    const spec = SPECS.find(([v, cap]) => bytes.length <= cap - (v >= 10 ? 3 : 2));
+    const spec = SPECS.find(([v, , cap]) => bytes.length <= cap - (v >= 10 ? 3 : 2));
     if (!spec) return null;
-    const [version, dataCap, ecLen, groups, align] = spec;
+    const [version, eccBits, dataCap, ecLen, groups, align] = spec;
     const size = version * 4 + 17;
 
     // 1. Build data bitstream (Byte mode 0100)
@@ -142,13 +146,11 @@
     drawFinder(0, size - 7);
     drawFinder(size - 7, 0);
 
-    // Timing patterns
     for (let i = 8; i < size - 8; i++) {
       setFixed(6, i, (i & 1) === 0);
       setFixed(i, 6, (i & 1) === 0);
     }
 
-    // Alignment patterns
     for (const r of align) {
       for (const c of align) {
         if ((r <= 8 && c <= 8) || (r <= 8 && c >= size - 9) || (r >= size - 9 && c <= 8)) continue;
@@ -161,7 +163,6 @@
       }
     }
 
-    // Reserve format areas + dark module
     for (let i = 0; i < 9; i++) {
       if (i !== 6) { setFixed(8, i, 0); setFixed(i, 8, 0); }
     }
@@ -171,7 +172,6 @@
     }
     setFixed(size - 8, 8, 1);
 
-    // Version info (V7+)
     if (version >= 7) {
       const vBits = bchBits(version, 0x1f25, 6, 18);
       for (let i = 0; i < 18; i++) {
@@ -203,9 +203,9 @@
       }
     }
 
-    // 5. Evaluate 8 masks and pick lowest penalty
+    // 5. Evaluate 8 masks and apply format bits
     function applyFormat(mGrid, maskId) {
-      const fmt = bchBits((0b00 << 3) | maskId, 0x537, 5, 15) ^ 0x5412;
+      const fmt = bchBits((eccBits << 3) | maskId, 0x537, 5, 15) ^ 0x5412;
       const coords1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
       for (let i = 0; i < 15; i++) {
         const bit = (fmt >>> (14 - i)) & 1;
@@ -250,6 +250,8 @@
     return bestGrid;
   }
 
+  Y.qrMaxBytes = 458;
+  Y.qrCanEncode = text => new TextEncoder().encode(String(text || '')).length <= Y.qrMaxBytes;
   Y.qrMatrix = encodeMatrix;
   Y.qrSvgDataUrl = (text, fg = '#0f172a', bg = '#ffffff') => {
     const matrix = encodeMatrix(text);

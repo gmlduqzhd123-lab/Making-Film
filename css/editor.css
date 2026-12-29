@@ -52,6 +52,11 @@
 .playhead{position:absolute;left:0;top:-5px;bottom:-5px;width:2px;background:#f18f29;pointer-events:none;z-index:5}
 .playhead:before{content:'';position:absolute;top:-3px;left:-4px;width:10px;height:8px;background:#f18f29;clip-path:polygon(0 0,100% 0,50% 100%)}
 .scene-list-wrap{max-height:228px;overflow-y:auto;border-bottom:1px solid var(--line);background:var(--surface-alt);flex-shrink:0}
+.scene-list-wrap.collapsed{display:none}
+@media(max-height:820px) and (min-width:1200px){.scene-list-wrap{max-height:138px}}
+.callout-box{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface-alt);margin:8px 0 12px}
+.callout-box .inline{gap:8px}
+.callout-box label.field{margin-bottom:8px}
 .scene-list{padding:8px 10px;display:grid;gap:6px}
 .scene-item{border:1px solid var(--line);border-radius:9px;padding:7px 8px;display:flex;gap:8px;align-items:center;cursor:pointer;background:var(--paper)}
 .scene-item.selected{border-color:var(--primary);background:var(--soft)}

@@ -41,7 +41,10 @@
    if(new Set(p.scenes.map(s=>s.id)).size!==p.scenes.length||new Set(p.images.map(i=>i.id)).size!==p.images.length)throw new Error('장면 또는 이미지 ID가 중복되어 있습니다.');
    if(![30,45,60,90].includes(Number(p.targetDuration)))throw new Error('목표 영상 길이가 올바르지 않습니다.');p.targetDuration=Number(p.targetDuration);
    if(!['16:9','9:16','1:1'].includes(p.ratio))p.ratio='16:9';
+   if(!['standard','shorts','presentation','tutorial'].includes(p.storyPreset))p.storyPreset='standard';
    p.showEndingQr=p.showEndingQr!==false;
+   const st=p.subtitleStyle&&typeof p.subtitleStyle==='object'?p.subtitleStyle:{};
+   p.subtitleStyle={position:st.position==='top'?'top':'bottom',size:st.size==='large'?'large':'normal',theme:st.theme==='outline'?'outline':'box'};
    for(const field of ['title','url','description','category','subject','grade','usage','login','classTime','participation','style','mood','purpose'])if(typeof p[field]!=='string')throw new Error(`${field} 형식이 올바르지 않습니다.`);
    if(!Array.isArray(p.features)||!p.features.every(f=>typeof f==='string')||p.features.length>5)throw new Error('핵심 기능 형식이 올바르지 않습니다.');
    if(!Array.isArray(p.audience)||!p.audience.every(f=>typeof f==='string'))throw new Error('대상 형식이 올바르지 않습니다.');
@@ -57,6 +60,15 @@
      s.layout=['overlay','split','focus','typo'].includes(s.layout)?s.layout:'overlay';
      s.imageFit=['contain','cover'].includes(s.imageFit)?s.imageFit:'contain';
      s.shade=Number.isFinite(Number(s.shade))?Math.max(0,Math.min(100,Number(s.shade))):65;
+     if(s.callout&&typeof s.callout==='object'&&Number.isFinite(Number(s.callout.w))&&Number(s.callout.w)>0){
+       s.callout={
+         x:Math.max(0,Math.min(95,Number(s.callout.x)||0)),
+         y:Math.max(0,Math.min(95,Number(s.callout.y)||0)),
+         w:Math.max(5,Math.min(100,Number(s.callout.w)||24)),
+         h:Math.max(5,Math.min(100,Number(s.callout.h)||16)),
+         label:String(s.callout.label||'').slice(0,40)
+       };
+     }else{s.callout=null;}
    });
    p.bgmVolume=Math.min(100,Math.max(0,Number(p.bgmVolume)||0));p.bgmFadeIn=Math.min(30,Math.max(0,Number(p.bgmFadeIn)||0));p.bgmFadeOut=Math.min(30,Math.max(0,Number(p.bgmFadeOut)||0));
    delete p.endingQrSvg;

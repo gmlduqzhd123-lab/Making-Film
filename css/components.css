@@ -27,7 +27,9 @@ dialog h2{font-size:22px}
 dialog .close-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px}
 dialog .close-row h2{margin:0}
 dialog textarea{min-height:210px}
-.toast{background:var(--toast-bg);color:var(--toast-ink);border-radius:10px;padding:11px 18px;box-shadow:var(--shadow);margin-top:8px;max-width:460px;font-size:13px;pointer-events:auto}
+.toast{background:var(--toast-bg);color:var(--toast-ink);border-radius:10px;padding:10px 16px;box-shadow:var(--shadow);margin-top:8px;max-width:480px;font-size:13px;pointer-events:auto;display:flex;align-items:center;gap:12px}
+.toast-action{border:none;background:var(--primary);color:#fff;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:700;flex-shrink:0}
+.toast-action:hover{background:var(--primary-dark);border:none}
 #toasts{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:40;display:flex;flex-direction:column;align-items:center;pointer-events:none}
 .warning{color:var(--warning-ink);background:var(--warning-bg);border-radius:8px;padding:10px 12px;font-size:12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .error{color:var(--danger)}
