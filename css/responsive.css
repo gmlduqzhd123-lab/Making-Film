@@ -7,6 +7,8 @@
   .topbar nav{gap:14px}
   .local-badge{display:none}
   .editor-layout{grid-template-columns:270px minmax(0,1fr);gap:15px}
+  .editor-layout.focus-mode{grid-template-columns:1fr}
+  .editor-layout.focus-mode .workspace,.editor-layout.focus-mode .right-panel{grid-column:1}
   .right-panel{grid-column:2;max-height:none;position:static}
   .scene-list-wrap{max-height:none}
   .workspace{grid-column:2;grid-row:1}

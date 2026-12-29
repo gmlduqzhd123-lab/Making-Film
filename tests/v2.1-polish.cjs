@@ -23,7 +23,7 @@ function makeToneWav(seconds = 1) {
 (async () => {
   await check('sw.js APP_SHELL precache references only existing local files and covers all app scripts', async () => {
     const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-    assert.ok(sw.includes("making-film-v2"), 'sw.js should bump cache version to making-film-v2');
+    assert.match(sw, /making-film-v[2-9]/, 'sw.js should use making-film-v2 or newer cache version');
     const block = sw.match(/APP_SHELL\s*=\s*\[([\s\S]*?)\]/)?.[1] || '';
     const entries = Array.from(block.matchAll(/'([^']+)'/g), m => m[1]);
     assert.ok(entries.length >= 30, `expected >= 30 precached assets, got ${entries.length}`);
@@ -170,7 +170,7 @@ function makeToneWav(seconds = 1) {
   });
 
   await check('Keyboard shortcuts (ArrowLeft/ArrowRight, J/K/L) and undoable delete toast work', async () => {
-    await page.locator('h1').first().click(); // blur inputs
+    await page.locator('.editor-header p').first().click(); // blur inputs
     const firstId = await page.evaluate(() => YVM.selectedScene());
     await page.keyboard.press('ArrowRight');
     const secondId = await page.evaluate(() => YVM.selectedScene());

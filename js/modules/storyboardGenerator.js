@@ -79,7 +79,7 @@
    p.scenes=defs.map((d,i)=>({
      id:Y.id(),type:d.type,title:d.title,caption:d.caption,narration:d.narration,duration:durations[i],
      imageId:p.images[i%p.images.length]?.id || '',
-     layout:'overlay',imageFit:'contain',shade:65,
+     layout:'overlay',imageFit:'contain',imagePos:'50% 50%',deviceFrame:'none',shade:65,
      animation:i%3===0?'slowZoom':i%3===1?'panLeft':'panRight',
      transition:'crossfade',textAnimation:'fade',sfx:null,voice:null,callout:null
    }));
@@ -87,8 +87,10 @@
    p.message=p.description || copy.main;p.cta=copy.cta;p.bgmStyle=Y.catalog.templates.find(t=>t.id===p.style)?.bgm || '가벼운 교육 콘텐츠 음악';
    if(!p.ratio)p.ratio='16:9';
    if(p.showEndingQr===undefined)p.showEndingQr=true;
+   if(p.showProgressBar===undefined)p.showProgressBar=true;
+   if(!p.fontStyle)p.fontStyle=Y.recommendFont?Y.recommendFont(p.style):'modern';
    if(!p.subtitleStyle)p.subtitleStyle={position:'bottom',size:'normal',theme:'box'};
    Y.retime(p);return p;
  };
- Y.scene = () => ({id:Y.id(),type:'feature',title:'새 장면',caption:'장면의 핵심 메시지를 입력하세요.',narration:'',duration:5,imageId:'',layout:'overlay',imageFit:'contain',shade:65,animation:'slowZoom',transition:'fade',textAnimation:'fade',sfx:null,voice:null,callout:null});
+ Y.scene = () => ({id:Y.id(),type:'feature',title:'새 장면',caption:'장면의 핵심 메시지를 입력하세요.',narration:'',duration:5,imageId:'',layout:'overlay',imageFit:'contain',imagePos:'50% 50%',deviceFrame:'none',shade:65,animation:'slowZoom',transition:'fade',textAnimation:'fade',sfx:null,voice:null,callout:null});
 })();

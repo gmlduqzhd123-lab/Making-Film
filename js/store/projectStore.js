@@ -1,16 +1,27 @@
 (() => {
-  const Y=window.YVM, STORAGE_KEY='yeopssam-projects-v1', HISTORY_LIMIT=40, AUTOSAVE_MS=1000, STORAGE_LIMIT_BYTES=5*1024*1024, IDB_OFFLOAD_BYTES=3.4*1024*1024;
-  let current=null, saved=[], undo=[], redo=[], timer, listeners=[], warning='', lastGroup='', lastEdit=0, usingIdb=false;
+  const Y=window.YVM, STORAGE_KEY='yeopssam-projects-v1', PRESET_KEY='yeopssam-style-preset-v1', HISTORY_LIMIT=40, AUTOSAVE_MS=1000, STORAGE_LIMIT_BYTES=5*1024*1024, IDB_OFFLOAD_BYTES=3.4*1024*1024;
+  let current=null, saved=[], undo=[], redo=[], timer, listeners=[], warning='', lastGroup='', lastEdit=0, usingIdb=false, dirty=false;
   try {
     const data=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');
     if(Array.isArray(data)) saved=data.filter(p=>p&&typeof p.id==='string'&&typeof p.title==='string'&&typeof p.style==='string'&&Array.isArray(p.scenes)&&Array.isArray(p.images)&&Array.isArray(p.features));
   } catch { warning='저장 공간을 읽을 수 없습니다. JSON 다운로드로 프로젝트를 보관하세요.'; }
 
+  function loadStylePreset(){
+    try {
+      const raw=JSON.parse(localStorage.getItem(PRESET_KEY)||'null');
+      return raw&&typeof raw==='object'?raw:null;
+    } catch { return null; }
+  }
+
   function normalizeProject(p){
     if(!p)return p;
     if(!p.ratio)p.ratio='16:9';
     if(p.showEndingQr===undefined)p.showEndingQr=true;
+    if(p.showProgressBar===undefined)p.showProgressBar=true;
     if(!p.storyPreset)p.storyPreset='standard';
+    if(!p.fontStyle)p.fontStyle='modern';
+    if(typeof p.watermark!=='string')p.watermark='';
+    if(typeof p.logoSrc!=='string')p.logoSrc='';
     if(!p.subtitleStyle||typeof p.subtitleStyle!=='object')p.subtitleStyle={position:'bottom',size:'normal',theme:'box'};
     return p;
   }
@@ -26,6 +37,7 @@
       try {
         localStorage.setItem(STORAGE_KEY,fullJson);
         usingIdb=false;
+        dirty=false;
         status('✓ 저장됨');
         warning='';
         return true;
@@ -38,15 +50,16 @@
       try {
         localStorage.setItem(STORAGE_KEY,JSON.stringify(slim));
         usingIdb=blobs.length>0;
+        dirty=false;
         status(usingIdb?'✓ 대용량 저장됨 (IndexedDB)':'✓ 저장됨');
         warning='';
         Y.mediaDB.putMany(blobs).then(()=>Y.mediaDB.prune(activeIds));
         return true;
       } catch {
-        // localStorage itself is completely blocked or unusable; show JSON fallback warning
         Y.mediaDB.putMany(blobs).catch(()=>{});
       }
     }
+    dirty=false;
     status('⚠ JSON 저장 필요');
     warning='브라우저 저장 용량을 초과했거나 저장이 차단되어 있습니다. 이미지·음악이 포함된 project.json을 다운로드하세요.';
     Y.toast(warning);
@@ -55,13 +68,13 @@
 
   function persist(){
     if(!current)return;
+    clearTimeout(timer);
     current.updatedAt=new Date().toISOString();
     const index=saved.findIndex(p=>p.id===current.id);
     if(index>=0)saved[index]=Y.clone(current); else saved.unshift(Y.clone(current));
     saveIndexAndMedia();
   }
 
-  // Hydrate any idb:// media references stored during previous large-project sessions
   if(Y.mediaDB && Y.hydrateProject){
     Y.mediaDB.getAll().then(blobMap=>{
       if(!blobMap.size)return;
@@ -73,12 +86,24 @@
   }
 
   Y.store={
-    get:()=>current, all:()=>Y.clone(saved), warning:()=>warning, subscribe:fn=>listeners.push(fn),
-    open(project){clearTimeout(timer);current=normalizeProject(Y.clone(project));undo=[];redo=[];lastGroup='';notify();},
-    change(fn, {render=true,history=true,group=''}={}){if(!current)return;const now=Date.now();if(history){if(!group||group!==lastGroup||now-lastEdit>900){undo.push(Y.clone(current));if(undo.length>HISTORY_LIMIT)undo.shift();}redo=[];lastGroup=group;lastEdit=now;}fn(current);Y.retime(current);status('저장 중…');clearTimeout(timer);timer=setTimeout(persist,AUTOSAVE_MS);if(render)notify();else{const undoButton=document.querySelector('#undo');if(undoButton)undoButton.disabled=!undo.length;const redoButton=document.querySelector('#redo');if(redoButton)redoButton.disabled=!redo.length;}},
-    undo(){if(!undo.length)return;redo.push(Y.clone(current));current=undo.pop();lastGroup='';clearTimeout(timer);timer=setTimeout(persist,AUTOSAVE_MS);notify();},
-    redo(){if(!redo.length)return;undo.push(Y.clone(current));current=redo.pop();lastGroup='';clearTimeout(timer);timer=setTimeout(persist,AUTOSAVE_MS);notify();},
+    get:()=>current, all:()=>Y.clone(saved), warning:()=>warning, isDirty:()=>dirty, subscribe:fn=>listeners.push(fn),
+    open(project){clearTimeout(timer);dirty=false;current=normalizeProject(Y.clone(project));undo=[];redo=[];lastGroup='';notify();},
+    change(fn, {render=true,history=true,group=''}={}){if(!current)return;const now=Date.now();if(history){if(!group||group!==lastGroup||now-lastEdit>900){undo.push(Y.clone(current));if(undo.length>HISTORY_LIMIT)undo.shift();}redo=[];lastGroup=group;lastEdit=now;}fn(current);Y.retime(current);dirty=true;status('저장 중…');clearTimeout(timer);timer=setTimeout(persist,AUTOSAVE_MS);if(render)notify();else{const undoButton=document.querySelector('#undo');if(undoButton)undoButton.disabled=!undo.length;const redoButton=document.querySelector('#redo');if(redoButton)redoButton.disabled=!redo.length;}},
+    undo(){if(!undo.length)return;redo.push(Y.clone(current));current=undo.pop();lastGroup='';dirty=true;clearTimeout(timer);timer=setTimeout(persist,AUTOSAVE_MS);notify();},
+    redo(){if(!redo.length)return;undo.push(Y.clone(current));current=redo.pop();lastGroup='';dirty=true;clearTimeout(timer);timer=setTimeout(persist,AUTOSAVE_MS);notify();},
     canUndo:()=>undo.length>0,canRedo:()=>redo.length>0, save:persist,
+    saveDefaultPreset(){
+      if(!current)return false;
+      const preset={
+        style:current.style,fontStyle:current.fontStyle||'modern',ratio:current.ratio||'16:9',
+        storyPreset:current.storyPreset||'standard',subtitleStyle:Y.clone(current.subtitleStyle||{position:'bottom',size:'normal',theme:'box'}),
+        showEndingQr:current.showEndingQr!==false,showProgressBar:current.showProgressBar!==false,
+        watermark:current.watermark||'',logoSrc:current.logoSrc||''
+      };
+      try{localStorage.setItem(PRESET_KEY,JSON.stringify(preset));return true;}catch{return false;}
+    },
+    clearDefaultPreset(){try{localStorage.removeItem(PRESET_KEY);}catch{}},
+    hasDefaultPreset:()=>!!loadStylePreset(),
     usage(){
       let total=0;
       try { total=byteSize(localStorage.getItem(STORAGE_KEY)||'[]'); } catch { total=byteSize(JSON.stringify(saved)); }
@@ -112,11 +137,15 @@
     },
     remove(id){
       saved=saved.filter(p=>p.id!==id);
-      if(current?.id===id){clearTimeout(timer);current=null;}
+      if(current?.id===id){clearTimeout(timer);dirty=false;current=null;}
       saveIndexAndMedia();
     },
     duplicate(id){const p=saved.find(p=>p.id===id);if(!p)return;const copy=Y.clone(p);copy.id=Y.id();copy.title+=' (복사)';this.open(copy);persist();},
-    fresh(){return {version:1,id:Y.id(),title:'',url:'',description:'',category:'체육',subject:'체육',grade:'전학년',usage:'도입',login:'직접 입력',classTime:'',participation:'',features:['','',''],images:[],scenes:[],duration:60,targetDuration:60,ratio:'16:9',showEndingQr:true,storyPreset:'standard',subtitleStyle:{position:'bottom',size:'normal',theme:'box'},style:'Adventure',mood:'밝고 신나는',purpose:'서비스 소개',audience:['교사'],bgm:null,bgmVolume:35,bgmLoop:true,bgmFadeIn:2,bgmFadeOut:3};}
+    fresh(){
+      const preset=loadStylePreset()||{};
+      return normalizeProject({version:1,id:Y.id(),title:'',url:'',description:'',category:'체육',subject:'체육',grade:'전학년',usage:'도입',login:'직접 입력',classTime:'',participation:'',features:['','',''],images:[],scenes:[],duration:60,targetDuration:60,ratio:preset.ratio||'16:9',showEndingQr:preset.showEndingQr!==false,showProgressBar:preset.showProgressBar!==false,storyPreset:preset.storyPreset||'standard',fontStyle:preset.fontStyle||'modern',watermark:preset.watermark||'',logoSrc:preset.logoSrc||'',subtitleStyle:preset.subtitleStyle?Y.clone(preset.subtitleStyle):{position:'bottom',size:'normal',theme:'box'},style:preset.style||'Adventure',mood:'밝고 신나는',purpose:'서비스 소개',audience:['교사'],bgm:null,bgmVolume:35,bgmLoop:true,bgmFadeIn:2,bgmFadeOut:3});
+    }
   };
-  window.addEventListener('pagehide',()=>{if(current)persist();});
+  window.addEventListener('pagehide',()=>{if(current&&dirty)persist();});
+  window.addEventListener('beforeunload',ev=>{if(current&&dirty){persist();if(dirty){ev.preventDefault();ev.returnValue='';}}});
 })();

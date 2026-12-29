@@ -1,4 +1,4 @@
-// 100% offline browser Canvas 2D + Web Audio + MediaRecorder video exporter (MP4 / WebM).
+// 100% offline browser Canvas 2D + Web Audio + MediaRecorder video & cover PNG exporter.
 (() => {
   const Y = window.YVM;
   const THEMES = {
@@ -81,28 +81,21 @@
     ctx.closePath();
   }
 
-  function drawImageFit(ctx, img, boxX, boxY, boxW, boxH, fit = 'contain') {
+  function parsePos(pos) {
+    const m = String(pos || '50% 50%').match(/(\d{1,3})%\s+(\d{1,3})%/);
+    return m ? [Number(m[1]) / 100, Number(m[2]) / 100] : [0.5, 0.5];
+  }
+
+  function drawImageFit(ctx, img, boxX, boxY, boxW, boxH, fit = 'contain', pos = '50% 50%') {
     const iw = img.naturalWidth || img.width || 1;
     const ih = img.naturalHeight || img.height || 1;
     const scale = fit === 'cover' ? Math.max(boxW / iw, boxH / ih) : Math.min(boxW / iw, boxH / ih);
     const dw = iw * scale, dh = ih * scale;
-    ctx.drawImage(img, boxX + (boxW - dw) / 2, boxY + (boxH - dh) / 2, dw, dh);
+    const [px, py] = parsePos(pos);
+    ctx.drawImage(img, boxX + (boxW - dw) * px, boxY + (boxH - dh) * py, dw, dh);
   }
 
-  function renderSceneFrame(ctx, W, H, project, scene, sceneIndex, local, imgMap, qrImg, showSubs) {
-    const [bg, accent, defaultText] = THEMES[project.style] || THEMES['Modern Education'];
-    const layout = scene.layout || 'overlay';
-    const img = layout !== 'typo' ? imgMap.get(scene.imageId) : null;
-    const hasImg = !!img;
-    const progress = Math.min(1, local / Math.max(0.1, scene.duration));
-    const ease = Math.min(1, local / 0.7);
-    const unit = Math.min(W, H);
-    const isPortrait = H > W;
-    const fontFamily = "Arial, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif";
-    const subStyle = project.subtitleStyle || { position: 'bottom', size: 'normal', theme: 'box' };
-
-    // Backdrop
-    ctx.save();
+  function drawThemeBackdrop(ctx, W, H, style, bg, accent) {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
     const grad = ctx.createRadialGradient(W * 0.85, H * 0.1, 10, W * 0.85, H * 0.1, W * 0.65);
@@ -111,36 +104,114 @@
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    ctx.strokeStyle = accent + '33';
-    ctx.lineWidth = W * 0.04;
-    ctx.beginPath();
-    ctx.arc(W * 0.95, H * 0.95, W * 0.2, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.save();
+    if (style === 'Modern Education' || style === 'Minimal') {
+      ctx.fillStyle = style === 'Minimal' ? 'rgba(56,103,244,0.08)' : 'rgba(255,255,255,0.12)';
+      const step = Math.round(W * 0.025);
+      for (let x = step; x < W; x += step) {
+        for (let y = step; y < H; y += step) ctx.fillRect(x, y, 2, 2);
+      }
+    } else if (style === 'Cinematic') {
+      const vig = ctx.createRadialGradient(W / 2, H / 2, W * 0.25, W / 2, H / 2, W * 0.72);
+      vig.addColorStop(0, 'transparent');
+      vig.addColorStop(1, 'rgba(0,0,0,0.58)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, W, H);
+    } else if (style === 'Traditional Korea') {
+      ctx.strokeStyle = accent + '55';
+      ctx.lineWidth = 2;
+      const m = Math.round(W * 0.03);
+      ctx.strokeRect(m, m, W - m * 2, H - m * 2);
+    } else if (style === 'Retro') {
+      ctx.strokeStyle = 'rgba(255,209,104,0.08)';
+      ctx.lineWidth = 10;
+      for (let i = -H; i < W + H; i += 34) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i - H, H); ctx.stroke();
+      }
+    } else {
+      ctx.strokeStyle = accent + '30';
+      ctx.lineWidth = W * 0.04;
+      ctx.beginPath();
+      ctx.arc(W * 0.95, H * 0.95, W * 0.2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 
-    const drawAnimatedImage = (bx, by, bw, bh, radius = 0) => {
+  function renderSceneFrame(ctx, W, H, project, scene, sceneIndex, local, imgMap, qrImg, logoImg, showSubs, elapsedTotal = 0) {
+    const [bg, accent, defaultText] = THEMES[project.style] || THEMES['Modern Education'];
+    const layout = scene.layout || 'overlay';
+    const dFrame = scene.deviceFrame || 'none';
+    const img = layout !== 'typo' ? imgMap.get(scene.imageId) : null;
+    const hasImg = !!img;
+    const progress = Math.min(1, local / Math.max(0.1, scene.duration));
+    const ease = Math.min(1, local / 0.7);
+    const unit = Math.min(W, H);
+    const isPortrait = H > W;
+    const fontFamily = Y.fontFamilyOf ? Y.fontFamilyOf(project.fontStyle || 'modern') : "Arial,'Malgun Gothic',sans-serif";
+    const subStyle = project.subtitleStyle || { position: 'bottom', size: 'normal', theme: 'box' };
+
+    ctx.save();
+    drawThemeBackdrop(ctx, W, H, project.style || 'Modern Education', bg, accent);
+
+    const drawAnimatedImage = (bx, by, bw, bh, radius = 0, frameType = 'none') => {
       if (!img) return;
+      let imgX = bx, imgY = by, imgW = bw, imgH = bh;
       ctx.save();
-      if (radius > 0) { roundRectPath(ctx, bx, by, bw, bh, radius); ctx.clip(); }
-      else { ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip(); }
+      if (frameType === 'tablet') {
+        roundRectPath(ctx, bx, by, bw, bh, Math.max(14, radius));
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        const pad = Math.round(unit * 0.015);
+        imgX += pad; imgY += pad; imgW -= pad * 2; imgH -= pad * 2;
+        radius = Math.max(8, radius - 4);
+      } else if (frameType === 'browser') {
+        const barH = Math.round(unit * 0.042);
+        roundRectPath(ctx, bx, by, bw, bh, Math.max(12, radius));
+        ctx.fillStyle = '#1e293b';
+        ctx.fill();
+        ctx.save();
+        roundRectPath(ctx, bx, by, bw, bh, Math.max(12, radius));
+        ctx.clip();
+        ['#f87171', '#fbbf24', '#34d399'].forEach((col, i) => {
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(bx + barH * 0.55 + i * barH * 0.5, by + barH / 2, barH * 0.16, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        roundRectPath(ctx, bx + barH * 2.1, by + barH * 0.22, Math.min(bw * 0.52, bw - barH * 2.6), barH * 0.56, barH * 0.28);
+        ctx.fill();
+        ctx.restore();
+        imgY += barH; imgH -= barH;
+        radius = 0;
+      } else if (frameType === 'card' || radius > 0) {
+        roundRectPath(ctx, bx, by, bw, bh, Math.max(12, radius));
+        ctx.fillStyle = 'rgba(15,23,42,0.28)';
+        ctx.fill();
+      }
+      if (radius > 0) { roundRectPath(ctx, imgX, imgY, imgW, imgH, radius); ctx.clip(); }
+      else { ctx.beginPath(); ctx.rect(imgX, imgY, imgW, imgH); ctx.clip(); }
+
       let sx = 1, sy = 1, tx = 0, ty = 0, alpha = 1;
       switch (scene.animation) {
         case 'slowZoom': sx = sy = 1 + progress * 0.12; break;
         case 'zoomOut': sx = sy = 1.12 - progress * 0.12; break;
-        case 'panLeft': sx = sy = 1.12; tx = (0.04 - progress * 0.08) * bw; break;
-        case 'panRight': sx = sy = 1.12; tx = (-0.04 + progress * 0.08) * bw; break;
-        case 'slideUp': ty = (1 - ease) * 0.18 * bh; alpha = ease; break;
-        case 'slideDown': ty = -(1 - ease) * 0.18 * bh; alpha = ease; break;
-        case 'parallax': sx = sy = 1.1; tx = (progress - 0.5) * 0.05 * bw; ty = (progress - 0.5) * -0.03 * bh; break;
-        case 'float': sx = sy = 1.04; ty = Math.sin(local) * 0.012 * bh; break;
+        case 'panLeft': sx = sy = 1.12; tx = (0.04 - progress * 0.08) * imgW; break;
+        case 'panRight': sx = sy = 1.12; tx = (-0.04 + progress * 0.08) * imgW; break;
+        case 'slideUp': ty = (1 - ease) * 0.18 * imgH; alpha = ease; break;
+        case 'slideDown': ty = -(1 - ease) * 0.18 * imgH; alpha = ease; break;
+        case 'parallax': sx = sy = 1.1; tx = (progress - 0.5) * 0.05 * imgW; ty = (progress - 0.5) * -0.03 * imgH; break;
+        case 'float': sx = sy = 1.04; ty = Math.sin(local) * 0.012 * imgH; break;
         case 'pulse': sx = sy = 1.025 + Math.sin(local * 2) * 0.025; break;
         case 'blurIn': alpha = ease; ctx.filter = `blur(${((1 - ease) * 10).toFixed(1)}px)`; break;
         case 'fade': case 'crossfade': alpha = ease; break;
       }
       ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-      ctx.translate(bx + bw / 2 + tx, by + bh / 2 + ty);
+      ctx.translate(imgX + imgW / 2 + tx, imgY + imgH / 2 + ty);
       ctx.scale(sx, sy);
-      ctx.translate(-(bx + bw / 2), -(by + bh / 2));
-      drawImageFit(ctx, img, bx, by, bw, bh, scene.imageFit || 'contain');
+      ctx.translate(-(imgX + imgW / 2), -(imgY + imgH / 2));
+      drawImageFit(ctx, img, imgX, imgY, imgW, imgH, scene.imageFit || 'contain', scene.imagePos || '50% 50%');
       ctx.restore();
     };
 
@@ -150,14 +221,13 @@
       const box = isPortrait
         ? { x: mx, y: H * 0.44, w: W - mx * 2, h: H - H * 0.44 - subReserve }
         : { x: W * 0.48, y: topY, w: W * 0.46, h: H - topY - subReserve };
-      ctx.save();
-      roundRectPath(ctx, box.x, box.y, box.w, box.h, unit * 0.024);
-      ctx.fillStyle = '#0f172a33';
-      ctx.fill();
-      ctx.restore();
-      drawAnimatedImage(box.x, box.y, box.w, box.h, unit * 0.024);
+      drawAnimatedImage(box.x, box.y, box.w, box.h, unit * 0.022, dFrame === 'none' ? 'card' : dFrame);
     } else if (hasImg) {
-      drawAnimatedImage(0, 0, W, H, 0);
+      if (dFrame !== 'none') {
+        drawAnimatedImage(W * 0.07, H * 0.13, W * 0.86, H * 0.71, unit * 0.022, dFrame);
+      } else {
+        drawAnimatedImage(0, 0, W, H, 0, 'none');
+      }
       const sg = ctx.createLinearGradient(0, layout === 'focus' ? H * 0.45 : 0, layout === 'focus' ? 0 : W, layout === 'focus' ? H : 0);
       if (layout === 'focus') {
         sg.addColorStop(0, `rgba(11,25,61,${(shadeStrength * 0.1).toFixed(2)})`);
@@ -174,12 +244,23 @@
     const textColor = (hasImg && layout !== 'split') ? '#ffffff' : defaultText;
     const kickerColor = (hasImg && layout !== 'split') ? '#c7e9ed' : accent;
 
-    // Header brand & scene number
+    // Header brand + optional custom logo & scene number
+    let brandX = W * 0.06;
+    if (logoImg) {
+      const ls = Math.round(unit * 0.045);
+      ctx.save();
+      roundRectPath(ctx, brandX, H * 0.05, ls, ls, ls * 0.2);
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.fill();
+      ctx.drawImage(logoImg, brandX + 2, H * 0.05 + 2, ls - 4, ls - 4);
+      ctx.restore();
+      brandX += ls + unit * 0.014;
+    }
     ctx.fillStyle = textColor;
     ctx.font = `700 ${Math.round(unit * 0.032)}px ${fontFamily}`;
     ctx.textBaseline = 'top';
     ctx.textAlign = 'left';
-    ctx.fillText(project.title || '나의 웹앱', W * 0.06, H * 0.055);
+    ctx.fillText(project.title || '나의 웹앱', brandX, H * 0.055);
     ctx.globalAlpha = 0.78;
     ctx.textAlign = 'right';
     ctx.fillText(`${String(sceneIndex + 1).padStart(2, '0')} / ${String(project.scenes.length).padStart(2, '0')}`, W * 0.94, H * 0.055);
@@ -201,12 +282,13 @@
     const copyX = W * 0.07;
     const hasQr = scene.type === 'cta' && project.showEndingQr !== false && !!qrImg;
     const copyMaxW = (hasImg && layout === 'split' && !isPortrait) ? W * 0.37 : (hasQr && !isPortrait ? W * 0.6 : W * 0.84);
-    const captionSize = Math.round(layout === 'focus' ? unit * 0.052 : (layout === 'split' ? unit * 0.058 : unit * 0.078));
+    const captionSize = Math.round(layout === 'focus' ? unit * 0.052 : (layout === 'split' ? unit * 0.058 : unit * 0.076));
     const kickerSize = Math.round(unit * 0.03);
     const titleSize = Math.round(unit * 0.028);
     const copyY = layout === 'focus'
       ? H * (showSubs && scene.narration && subStyle.position !== 'top' ? 0.62 : 0.72)
       : (layout === 'split' && isPortrait ? H * 0.14 : H * 0.24);
+    const capWeight = project.fontStyle === 'impact' ? 900 : (project.fontStyle === 'editorial' ? 700 : 800);
 
     ctx.save();
     if (clipProgress < 1) {
@@ -226,12 +308,11 @@
     ctx.fillText(kickerText, 0, 0);
 
     ctx.fillStyle = textColor;
-    ctx.font = `800 ${captionSize}px ${fontFamily}`;
+    ctx.font = `${capWeight} ${captionSize}px ${fontFamily}`;
     const lines = wrapLines(ctx, shownCaption, copyMaxW).slice(0, 4);
     const lineH = captionSize * 1.32;
     lines.forEach((line, idx) => ctx.fillText(line, 0, kickerSize * 1.7 + idx * lineH));
 
-    // Wrapped subline (prevents long URLs from colliding with QR card)
     ctx.globalAlpha *= 0.86;
     ctx.font = `500 ${titleSize}px ${fontFamily}`;
     const subline = scene.type === 'cta' ? (project.url || project.title) : project.title;
@@ -292,7 +373,7 @@
       ctx.restore();
     }
 
-    // Subtitle with customizable position, size, and theme
+    // Subtitle
     if (showSubs && scene.narration) {
       const large = subStyle.size === 'large';
       const subFont = Math.round(unit * (large ? 0.044 : 0.032));
@@ -301,7 +382,7 @@
       const boxH = subLines.length * subFont * 1.45 + subFont * 0.9;
       const boxW = Math.min(W * 0.88, Math.max(...subLines.map(l => ctx.measureText(l).width)) + subFont * 2.4);
       const bx = (W - boxW) / 2;
-      const by = subStyle.position === 'top' ? H * 0.125 : H * 0.94 - boxH;
+      const by = subStyle.position === 'top' ? H * 0.125 : H * 0.935 - boxH;
       ctx.save();
       if (subStyle.theme !== 'outline') {
         roundRectPath(ctx, bx, by, boxW, boxH, 10);
@@ -324,6 +405,33 @@
       ctx.restore();
     }
 
+    // Creator / school watermark
+    const wm = String(project.watermark || '').trim();
+    if (wm) {
+      const wf = Math.round(unit * 0.02);
+      ctx.save();
+      ctx.font = `600 ${wf}px ${fontFamily}`;
+      const tw = ctx.measureText(wm).width;
+      const pw = tw + wf * 1.4, ph = wf * 1.7;
+      roundRectPath(ctx, W * 0.95 - pw, H * 0.98 - ph - 4, pw, ph, ph / 2);
+      ctx.fillStyle = 'rgba(10, 18, 43, 0.55)';
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(wm, W * 0.95 - pw / 2, H * 0.98 - ph / 2 - 4);
+      ctx.restore();
+    }
+
+    // Bottom 3px accent progress bar
+    if (project.showProgressBar !== false && project.duration > 0 && elapsedTotal > 0) {
+      const barH = Math.max(4, Math.round(H * 0.005));
+      ctx.fillStyle = 'rgba(255,255,255,0.2)';
+      ctx.fillRect(0, H - barH, W, barH);
+      ctx.fillStyle = accent;
+      ctx.fillRect(0, H - barH, W * Math.min(1, elapsedTotal / project.duration), barH);
+    }
+
     ctx.restore();
   }
 
@@ -338,6 +446,26 @@
   }
 
   Y.canExportVideo = () => typeof HTMLCanvasElement !== 'undefined' && typeof MediaRecorder !== 'undefined' && typeof HTMLCanvasElement.prototype.captureStream === 'function';
+
+  // High-res 1280x720 (or matching aspect ratio) cover thumbnail PNG exporter
+  Y.exportThumbnailPNG = async (project, sceneIndex = 0, showSubtitles = false) => {
+    if (!project.scenes.length) throw new Error('먼저 영상 구성을 만들어 주세요.');
+    const [W, H] = dimensions(project.ratio || '16:9', '720p');
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const idx = Math.max(0, Math.min(project.scenes.length - 1, sceneIndex));
+    const scene = project.scenes[idx];
+    const imgMap = new Map();
+    const imgItem = project.images.find(i => i.id === scene.imageId);
+    if (imgItem) { const loaded = await loadImage(imgItem.src); if (loaded) imgMap.set(imgItem.id, loaded); }
+    const safeUrl = Y.safeURL(project.url);
+    const qrUrl = (project.showEndingQr !== false && safeUrl && Y.qrSvgDataUrl) ? Y.qrSvgDataUrl(safeUrl) : '';
+    const qrImg = qrUrl ? await loadImage(qrUrl) : null;
+    const logoImg = project.logoSrc ? await loadImage(project.logoSrc) : null;
+    renderSceneFrame(ctx, W, H, project, scene, idx, Math.min(1, scene.duration * 0.5), imgMap, qrImg, logoImg, showSubtitles, 0);
+    return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('썸네일 PNG 생성에 실패했습니다.')), 'image/png'));
+  };
 
   Y.exportVideo = async (project, { quality = '720p', showSubtitles = true, onProgress, onTabHidden, previewCanvas, signal } = {}) => {
     if (!Y.canExportVideo()) throw new Error('이 브라우저는 로컬 동영상 녹화를 지원하지 않습니다. 최신 Chrome 또는 Edge를 사용해 주세요.');
@@ -365,14 +493,13 @@
     const safeUrl = Y.safeURL(project.url);
     const qrUrl = (project.showEndingQr !== false && safeUrl && Y.qrSvgDataUrl) ? Y.qrSvgDataUrl(safeUrl) : '';
     const qrImg = qrUrl ? await loadImage(qrUrl) : null;
+    const logoImg = project.logoSrc ? await loadImage(project.logoSrc) : null;
 
-    // Optional Wake Lock & background-tab warning
     let wakeLock = null;
     try { wakeLock = await navigator.wakeLock?.request?.('screen'); } catch {}
     const onVisibility = () => { if (document.hidden) onTabHidden?.(); };
     document.addEventListener('visibilitychange', onVisibility);
 
-    // Prepare mixed audio stream (BGM with automatic ducking + scene SFX + scene Voice)
     let audioCtx = null, dest = null;
     const scheduledSources = [];
     const totalDuration = Math.max(0.5, Number(project.duration) || 5);
@@ -386,7 +513,6 @@
         dest = audioCtx.createMediaStreamDestination();
         const now = audioCtx.currentTime + 0.08;
 
-        // Decode voice clips first so BGM ducking windows are exact
         const voiceWindows = [];
         for (const s of project.scenes) {
           if (s.voice?.src) {
@@ -397,8 +523,7 @@
               src.buffer = buf;
               const gain = audioCtx.createGain();
               gain.gain.value = 1;
-              src.connect(gain);
-              gain.connect(dest);
+              src.connect(gain); gain.connect(dest);
               src.start(now + s.start, 0, dur);
               scheduledSources.push(src);
               voiceWindows.push([s.start, s.start + dur]);
@@ -411,8 +536,7 @@
               src.buffer = buf;
               const gain = audioCtx.createGain();
               gain.gain.value = Math.max(0.25, Math.min(1, (project.bgmVolume ?? 50) / 100));
-              src.connect(gain);
-              gain.connect(dest);
+              src.connect(gain); gain.connect(dest);
               src.start(now + s.start);
               scheduledSources.push(src);
             }
@@ -435,7 +559,6 @@
             fadeGain.gain.setValueAtTime(vol, Math.max(now + fi, now + totalDuration - fo));
             fadeGain.gain.linearRampToValueAtTime(0.0001, now + totalDuration);
 
-            // Automatic BGM ducking (32%) during teacher voice narration
             duckGain.gain.setValueAtTime(1, now);
             for (const [vs, ve] of voiceWindows) {
               const ramp = 0.15;
@@ -444,9 +567,7 @@
               duckGain.gain.setValueAtTime(0.32, now + Math.max(vs, ve - ramp));
               duckGain.gain.linearRampToValueAtTime(1, now + Math.min(totalDuration, ve + ramp));
             }
-            src.connect(fadeGain);
-            fadeGain.connect(duckGain);
-            duckGain.connect(dest);
+            src.connect(fadeGain); fadeGain.connect(duckGain); duckGain.connect(dest);
             src.start(now, 0, totalDuration);
             scheduledSources.push(src);
           }
@@ -513,24 +634,20 @@
         }
 
         shotCtx.clearRect(0, 0, W, H);
-        renderSceneFrame(shotCtx, W, H, project, scene, idx, local, imgMap, qrImg, showSubtitles);
+        renderSceneFrame(shotCtx, W, H, project, scene, idx, local, imgMap, qrImg, logoImg, showSubtitles, t);
 
         ctx.clearRect(0, 0, W, H);
         const tr = Math.min(1, local / 0.65);
         if (scene.transition === 'crossfade' && idx > 0 && tr < 1) {
-          ctx.globalAlpha = 1;
-          ctx.drawImage(prevCanvas, 0, 0);
-          ctx.globalAlpha = tr;
-          ctx.drawImage(shotCanvas, 0, 0);
+          ctx.globalAlpha = 1; ctx.drawImage(prevCanvas, 0, 0);
+          ctx.globalAlpha = tr; ctx.drawImage(shotCanvas, 0, 0);
           ctx.globalAlpha = 1;
         } else if (scene.transition === 'slide' && tr < 1) {
           ctx.drawImage(prevCanvas, 0, 0);
           ctx.drawImage(shotCanvas, (1 - tr) * W * 0.15, 0);
         } else if (scene.transition === 'fade' && tr < 1) {
-          ctx.fillStyle = '#0f172a';
-          ctx.fillRect(0, 0, W, H);
-          ctx.globalAlpha = tr;
-          ctx.drawImage(shotCanvas, 0, 0);
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, W, H);
+          ctx.globalAlpha = tr; ctx.drawImage(shotCanvas, 0, 0);
           ctx.globalAlpha = 1;
         } else {
           ctx.drawImage(shotCanvas, 0, 0);

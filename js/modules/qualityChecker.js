@@ -73,6 +73,8 @@
    p.scenes.forEach(s=>{
      s.layout=source.layout||'overlay';
      s.imageFit=source.imageFit||'contain';
+     s.imagePos=source.imagePos||'50% 50%';
+     s.deviceFrame=source.deviceFrame||'none';
      s.shade=source.shade??65;
      s.animation=source.animation||'slowZoom';
      s.transition=source.transition||'crossfade';

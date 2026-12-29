@@ -1,14 +1,20 @@
 (() => {
  const Y=window.YVM,$=s=>document.querySelector(s),e=Y.esc;
- let inEditor=false, searchQuery='', sortBy='updated', previewModalPlayer=null;
+ let inEditor=false, searchQuery='', sortBy='updated', sampleFilter='all', previewModalPlayer=null;
  const STYLE_COLORS={Adventure:'#23b5a9',Emotional:'#a66c87','Modern Education':'#3867f4',Game:'#7959d4',Cinematic:'#b68d4d','Traditional Korea':'#b46b46',Retro:'#d98542',Minimal:'#64748b'};
+ const SAMPLE_GROUPS={
+   all:()=>true,
+   edu:p=>['Traditional Korea','Cinematic','Modern Education'].includes(p.style),
+   play:p=>['Adventure','Game','Retro'].includes(p.style),
+   mood:p=>['Emotional','Cinematic'].includes(p.style)
+ };
 
  function applyTheme(theme){
    const mode=theme==='dark'?'dark':'light';
    document.documentElement.dataset.theme=mode;
    const btn=$('#theme-toggle');
    if(btn){
-     btn.textContent=mode==='dark'?'☀️':'🌙';
+     btn.innerHTML=Y.icon(mode==='dark'?'sun':'moon',15);
      btn.setAttribute('aria-label',mode==='dark'?'밝은 테마로 전환':'다크모드로 전환');
      btn.setAttribute('aria-pressed',String(mode==='dark'));
    }
@@ -20,7 +26,7 @@
  if($('#theme-toggle'))$('#theme-toggle').onclick=()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
 
  function sampleCard(p){
-   return `<article class="sample-card"><div class="cover" style="--sample-color:${e(p.color)}"><span>${e(p.title)}</span><small>예시 화면 포함</small></div><div class="card-body"><h3>${e(p.title)}</h3><p class="hint">${e(p.description)}</p><div class="actions"><span class="badge">60초 · ${e(p.style)}</span><button class="small" data-sample="${e(p.slug)}">샘플 열기 ↗</button></div></div></article>`;
+   return `<article class="sample-card"><div class="cover" style="--sample-color:${e(p.color)}"><span>${e(p.title)}</span><small>예시 화면 포함</small></div><div class="card-body"><h3>${e(p.title)}</h3><p class="hint">${e(p.description)}</p><div class="actions"><span class="badge">60초 · ${e(p.style)}</span><div class="actions" style="gap:5px"><button type="button" class="quiet small" data-sample-preview="${e(p.slug)}" aria-label="${e(p.title)} 미리보기">${Y.icon('play',13)} 미리보기</button><button class="small" data-sample="${e(p.slug)}">샘플 열기 ↗</button></div></div></div></article>`;
  }
 
  function projectCard(p){
@@ -39,7 +45,7 @@
      </div>
      <div class="card-body">
        <h3 style="margin:0 0 6px">${e(p.title||'이름 없는 프로젝트')}</h3>
-       <p class="hint">${p.duration}초 · ${p.scenes.length}개 장면 · ${e(p.updatedAt?new Date(p.updatedAt).toLocaleDateString('ko-KR'):'')}</p>
+       <p class="hint num">${p.duration}초 · ${p.scenes.length}개 장면 · ${e(p.updatedAt?new Date(p.updatedAt).toLocaleDateString('ko-KR'):'')}</p>
        <div class="actions">
          <button class="primary small" data-open="${e(p.id)}">수정</button>
          <button class="small" data-duplicate="${e(p.id)}">복제</button>
@@ -58,8 +64,8 @@
    return list;
  }
 
- function openHeroSamplePreview(){
-   const sample=Y.clone(Y.catalog.samples[0]);
+ function openSamplePreview(slug){
+   const sample=Y.clone(slug?Y.catalog.samples.find(s=>s.slug===slug):Y.catalog.samples[0]);
    if(!sample)return;
    Y.modal(`${sample.title} · 샘플 미리보기`,'<div id="hero-demo-player"></div><div class="actions" style="margin-top:14px;justify-content:flex-end"><button id="hero-open-editor" class="primary">이 샘플로 바로 편집하기 ↗</button></div>');
    previewModalPlayer?.destroy();
@@ -80,19 +86,25 @@
    document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{const p=Y.store.all().find(p=>p.id===b.dataset.delete);Y.modal('프로젝트 삭제',`<p>이 브라우저에서 “${e(p.title)}” 프로젝트를 삭제합니다.</p><button id="delete-confirm" class="danger">프로젝트 삭제</button>`);$('#delete-confirm').onclick=()=>{Y.store.remove(p.id);$('#modal').close();home();};});
  }
 
+ function bindSampleActions(){
+   document.querySelectorAll('[data-sample]').forEach(b=>b.onclick=()=>{Y.store.save();const p=Y.clone(Y.catalog.samples.find(p=>p.slug===b.dataset.sample));p.id=Y.id();delete p.updatedAt;Y.store.open(p);Y.enterEditor(5);navigateEditor();});
+   document.querySelectorAll('[data-sample-preview]').forEach(b=>b.onclick=()=>openSamplePreview(b.dataset.samplePreview));
+ }
+
  function home(){
   if(inEditor)Y.store.save();Y.leaveEditor();inEditor=false;
   const projects=Y.store.all();
   const visible=filteredProjects(projects);
+  const visibleSamples=Y.catalog.samples.filter(SAMPLE_GROUPS[sampleFilter]||SAMPLE_GROUPS.all);
   const usage=Y.store.usage();
   const usageClass=usage.percent>=85?'danger':usage.percent>=65?'warn':'';
   const storageText=usage.idbBytes?`${(usage.bytes/1048576).toFixed(1)}MB · 대용량 ${(usage.idbBytes/1048576).toFixed(1)}MB`:`${(usage.bytes/1048576).toFixed(1)}MB / 5MB`;
-  $('#app').innerHTML=`<div class="home"><section class="hero"><div><div class="eyebrow">FOR TEACHERS, BY TEACHERS</div><h1>웹앱 하나,<br><em>영상 한 편.</em></h1><p>좋은 웹앱을 만들었다면, 이제 보여줄 차례입니다.<br>소개영상 제작은 엽쌤스쿨 영상제작기가 도와드립니다.</p><div class="actions"><button id="new-project" class="primary large">＋ 내 웹앱 영상 만들기</button><button id="import-project" class="large">프로젝트 불러오기</button></div><span class="hero-note">무료로, 가입 없이. 내 화면과 이야기만 준비하세요.</span></div><div class="hero-art"><button type="button" class="mock-player" id="hero-preview-btn" aria-label="대표 샘플 영상 미리보기"><span class="tiny">YOUR CLASSROOM, YOUR STORY</span><strong>교사가 만든 좋은 수업,<br>더 많은 교실에 닿도록.</strong><span class="play-row"><span class="play-circle" aria-hidden="true">▶</span><span class="play-hint">클릭해서 샘플 영상 바로 보기</span></span></button><div class="floating-tag">60초, 우리 수업의 가능성</div></div></section><div class="steps-strip"><span><b>01</b>웹앱 정보 입력</span><span><b>02</b>화면과 특징 선택</span><span><b>03</b>60초 영상 구성</span><span><b>04</b>녹음·수정 후 동영상 저장</span></div><section id="projects"><div class="section-head"><div><h2>내 프로젝트</h2><p class="hint">이 브라우저에 저장한 이야기</p></div><div class="actions"><span class="storage-pill ${usageClass}"><span class="mini-bar"><i style="width:${usage.percent}%"></i></span>${storageText}</span><span class="hint">${projects.length}개 프로젝트</span></div></div>${projects.length>=2?`<div class="dashboard-tools"><input type="search" id="project-search" value="${e(searchQuery)}" placeholder="프로젝트 이름·스타일 검색…" aria-label="프로젝트 검색"><select id="project-sort" aria-label="프로젝트 정렬"><option value="updated" ${sortBy==='updated'?'selected':''}>최근 수정순</option><option value="title" ${sortBy==='title'?'selected':''}>이름순</option></select></div>`:''}<div id="project-list-wrap">${visible.length?`<div class="card-grid">${visible.map(projectCard).join('')}</div>`:(projects.length?'<div class="empty">검색어와 일치하는 프로젝트가 없습니다.</div>':'<div class="empty">아직 저장한 영상이 없어요. 새 영상이나 샘플로 첫 이야기를 시작해 보세요.</div>')}</div></section><section id="samples"><div class="section-head"><div><h2>이런 영상은 어떨까요?</h2><p class="hint">6개의 샘플을 열고, 내 웹앱에 맞게 바꿔 보세요.</p></div><span class="hint">8가지 영상 스타일</span></div><div class="card-grid">${Y.catalog.samples.map(sampleCard).join('')}</div></section></div>`;
-  $('#new-project').insertAdjacentHTML('afterend','<button id="prd-new" class="large">✦ PRD로 영상 만들기</button>');
+  $('#app').innerHTML=`<div class="home"><section class="hero"><div><div class="eyebrow">FOR TEACHERS, BY TEACHERS</div><h1>웹앱 하나,<br><em>영상 한 편.</em></h1><p>좋은 웹앱을 만들었다면, 이제 보여줄 차례입니다.<br>소개영상 제작은 엽쌤스쿨 영상제작기가 도와드립니다.</p><div class="actions"><button id="new-project" class="primary large">＋ 내 웹앱 영상 만들기</button><button id="import-project" class="large">프로젝트 불러오기</button></div><span class="hero-note">무료로, 가입 없이. 내 화면과 이야기만 준비하세요.</span></div><div class="hero-art"><button type="button" class="mock-player" id="hero-preview-btn" aria-label="대표 샘플 영상 미리보기"><span class="tiny">YOUR CLASSROOM, YOUR STORY</span><strong>교사가 만든 좋은 수업,<br>더 많은 교실에 닿도록.</strong><span class="play-row"><span class="play-circle" aria-hidden="true">${Y.icon('play',18)}</span><span class="play-hint">클릭해서 샘플 영상 바로 보기</span></span></button><div class="floating-tag">60초, 우리 수업의 가능성</div></div></section><div class="steps-strip"><span><b>01</b>웹앱 정보 입력</span><span><b>02</b>화면과 특징 선택</span><span><b>03</b>60초 영상 구성</span><span><b>04</b>녹음·수정 후 동영상 저장</span></div><section id="projects"><div class="section-head"><div><h2>내 프로젝트</h2><p class="hint">이 브라우저에 저장한 이야기</p></div><div class="actions"><span class="storage-pill ${usageClass}"><span class="mini-bar"><i style="width:${usage.percent}%"></i></span>${storageText}</span><span class="hint num">${projects.length}개 프로젝트</span></div></div>${projects.length>=2?`<div class="dashboard-tools"><input type="search" id="project-search" value="${e(searchQuery)}" placeholder="프로젝트 이름·스타일 검색…" aria-label="프로젝트 검색"><select id="project-sort" aria-label="프로젝트 정렬"><option value="updated" ${sortBy==='updated'?'selected':''}>최근 수정순</option><option value="title" ${sortBy==='title'?'selected':''}>이름순</option></select></div>`:''}<div id="project-list-wrap">${visible.length?`<div class="card-grid">${visible.map(projectCard).join('')}</div>`:(projects.length?'<div class="empty">검색어와 일치하는 프로젝트가 없습니다.</div>':'<div class="empty">아직 저장한 영상이 없어요. 새 영상이나 샘플로 첫 이야기를 시작해 보세요.</div>')}</div></section><section id="samples"><div class="section-head"><div><h2>이런 영상은 어떨까요?</h2><p class="hint">6개의 샘플을 미리 보거나 열고, 내 웹앱에 맞게 바꿔 보세요.</p></div><div class="filter-chips" role="group" aria-label="샘플 스타일 필터">${[['all','전체 6개'],['edu','수업·교과'],['play','놀이·활동'],['mood','감성·시네마']].map(([k,lbl])=>`<button type="button" class="filter-chip ${sampleFilter===k?'active':''}" data-sample-filter="${k}" aria-pressed="${sampleFilter===k}">${lbl}</button>`).join('')}</div></div><div id="sample-grid" class="card-grid">${visibleSamples.map(sampleCard).join('')}</div></section></div>`;
+  $('#new-project').insertAdjacentHTML('afterend',`<button id="prd-new" class="large">${Y.icon('sparkle',15)} PRD로 영상 만들기</button>`);
   $('#prd-new').onclick=Y.openPRDImport;
   $('#new-project').onclick=newProject;
   $('#import-project').onclick=()=>$('#project-file').click();
-  if($('#hero-preview-btn'))$('#hero-preview-btn').onclick=openHeroSamplePreview;
+  if($('#hero-preview-btn'))$('#hero-preview-btn').onclick=()=>openSamplePreview();
   if($('#project-search'))$('#project-search').oninput=ev=>{
     searchQuery=ev.target.value;
     const list=filteredProjects(Y.store.all());
@@ -100,7 +112,14 @@
     bindProjectActions();
   };
   if($('#project-sort'))$('#project-sort').onchange=ev=>{sortBy=ev.target.value;home();};
-  document.querySelectorAll('[data-sample]').forEach(b=>b.onclick=()=>{Y.store.save();const p=Y.clone(Y.catalog.samples.find(p=>p.slug===b.dataset.sample));p.id=Y.id();delete p.updatedAt;Y.store.open(p);Y.enterEditor(5);navigateEditor();});
+  document.querySelectorAll('[data-sample-filter]').forEach(btn=>btn.onclick=()=>{
+    sampleFilter=btn.dataset.sampleFilter;
+    const filtered=Y.catalog.samples.filter(SAMPLE_GROUPS[sampleFilter]||SAMPLE_GROUPS.all);
+    document.querySelectorAll('[data-sample-filter]').forEach(b=>{const a=b.dataset.sampleFilter===sampleFilter;b.classList.toggle('active',a);b.setAttribute('aria-pressed',String(a));});
+    $('#sample-grid').innerHTML=filtered.map(sampleCard).join('');
+    bindSampleActions();
+  });
+  bindSampleActions();
   bindProjectActions();
   if(location.hash==='#samples')$('#samples').scrollIntoView({behavior:'smooth'});
  }
@@ -109,11 +128,15 @@
  Y.openPRDProject=project=>{const current=Y.store.get();if(current&&(current.title||current.scenes.length||current.images.length))Y.store.save();Y.store.open(project);Y.enterEditor(5);navigateEditor();Y.store.save();};
  function newProject(){Y.store.save();Y.store.open(Y.store.fresh());Y.enterEditor(1);navigateEditor();}
  function route(){if(location.hash==='#editor'&&Y.store.get()){inEditor=true;Y.renderEditor();window.scrollTo(0,0);}else home();}
- Y.store.subscribe(()=>{if(inEditor)Y.renderEditor();else if(location.hash!== '#editor')home();});
+ Y.store.subscribe(()=>{if(inEditor)Y.renderEditor();else if(location.hash!=='#editor')home();});
  window.addEventListener('hashchange',route);
  $('#project-file').onchange=async ev=>{const file=ev.target.files[0];ev.target.value='';if(!file)return;try{const project=await Y.importProject(file);Y.store.save();Y.store.open(project);Y.enterEditor(project.scenes.length?5:1);navigateEditor();Y.toast('이미지와 장면을 포함한 프로젝트를 불러왔습니다.');}catch(error){Y.toast(error.message);}};
- $('#help').onclick=()=>Y.modal('처음 만드는 소개영상',`<div class="onboard-steps"><div><b>1</b><span>웹앱 이름과 중요한 기능을 입력하거나 PRD를 붙여 넣으세요.</span></div><div><b>2</b><span>실제 웹앱의 스크린샷을 올리거나 Ctrl+V로 바로 붙여 넣으세요.</span></div><div><b>3</b><span>스타일·비율·자막을 고르고 영상 구성 후 동영상·HTML·ZIP으로 저장하세요.</span></div></div><p class="hint">오른쪽 장면 편집에서 배치·강조 박스·문구·내레이션·선생님 목소리 녹음·내장 효과음을 조절할 수 있습니다. 프로젝트는 JSON으로 보관하면 다른 기기에서도 이어 만들 수 있어요.</p><p class="hint">Space/K 재생 · J/L ±5초 · ←/→ 장면 이동 · Ctrl+V 스크린샷 붙여넣기 · Ctrl+S 저장 · Ctrl+Z 되돌리기 · Ctrl+Shift+Z 다시 실행 · Ctrl+D 장면 복제 · Delete 장면 삭제<br>입력창에서는 글자 편집 단축키가 우선합니다.</p><button id="help-new" class="primary full">30초 만에 시작하기</button>`);
- document.querySelector('#modal').addEventListener('click',ev=>{if(ev.target.id==='help-new'){document.querySelector('#modal').close();newProject();}});
+ $('#help').onclick=()=>Y.modal('처음 만드는 소개영상',`<div class="onboard-steps"><div><b>1</b><span>웹앱 이름과 핵심 기능을 입력하거나 PRD 문서를 바로 붙여 넣으세요.</span></div><div><b>2</b><span>스크린샷을 올리거나 Ctrl+V로 붙여 넣고, 5종 글꼴·디바이스 목업·비율을 고르세요.</span></div><div><b>3</b><span>목소리 녹음과 내장 BGM·효과음을 더한 뒤 MP4/WebM 동영상·표지 PNG·HTML·ZIP으로 저장하세요.</span></div></div><p class="hint">Space/K 재생 · J/L ±5초 · ←/→ 장면 이동 · Ctrl+V 스크린샷 붙여넣기 · Ctrl+S 저장 · Ctrl+Z 되돌리기 · Ctrl+D 복제 · Delete 삭제<br>입력창에서는 글자 편집 단축키가 우선합니다.</p><div class="actions" style="margin-top:14px"><button id="help-sample" class="small">▶ 샘플 바로 체험</button><button id="help-prd" class="small">✦ PRD로 시작</button><button id="help-new" class="primary" style="flex:1">30초 만에 직접 만들기</button></div>`);
+ document.querySelector('#modal').addEventListener('click',ev=>{
+   if(ev.target.id==='help-new'){document.querySelector('#modal').close();newProject();}
+   else if(ev.target.id==='help-prd'){document.querySelector('#modal').close();Y.openPRDImport();}
+   else if(ev.target.id==='help-sample'){document.querySelector('#modal').close();openSamplePreview();}
+ });
  window.addEventListener('keydown',ev=>{
   if(!inEditor||$('#modal').open)return;
   const editing=/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)||ev.target.isContentEditable,ctrl=ev.ctrlKey||ev.metaKey;
