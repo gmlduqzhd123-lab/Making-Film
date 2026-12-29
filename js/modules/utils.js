@@ -16,11 +16,20 @@ window.YVM = window.YVM || {};
     if (!container) return;
     Array.from(container.children).filter(el => el.dataset.msg === message).forEach(el => el.remove());
     while (container.children.length >= 3) container.firstElementChild.remove();
+    const text = String(message || '');
+    const type = opts?.type || (/실패|초과|차단|입력해|선택하세요|없습니다|오류|취소|지원하지|올바르지|중복|최대/.test(text) ? 'warn' : /저장|완료|적용|추가|복사|만들었|맞췄|지정|반영|채웠|절약|초기화|불러왔|배치/.test(text) ? 'success' : 'info');
     const el = document.createElement('div');
     el.className = 'toast';
-    el.dataset.msg = message;
+    el.dataset.msg = text;
+    el.dataset.type = type;
+    if (Y.icon) {
+      const ico = document.createElement('span');
+      ico.className = 'toast-ico';
+      ico.innerHTML = Y.icon(type === 'warn' ? 'alert' : type === 'success' ? 'check' : 'info', 15);
+      el.append(ico);
+    }
     const span = document.createElement('span');
-    span.textContent = message;
+    span.textContent = text;
     el.append(span);
     if (opts?.actionLabel && typeof opts.onAction === 'function') {
       const btn = document.createElement('button');

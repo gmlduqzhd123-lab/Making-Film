@@ -92,5 +92,5 @@
    if(!p.subtitleStyle)p.subtitleStyle={position:'bottom',size:'normal',theme:'box'};
    Y.retime(p);return p;
  };
- Y.scene = () => ({id:Y.id(),type:'feature',title:'새 장면',caption:'장면의 핵심 메시지를 입력하세요.',narration:'',duration:5,imageId:'',layout:'overlay',imageFit:'contain',imagePos:'50% 50%',deviceFrame:'none',shade:65,animation:'slowZoom',transition:'fade',textAnimation:'fade',sfx:null,voice:null,callout:null});
+ Y.scene = (overrides={}) => ({id:Y.id(),type:'feature',title:'새 장면',caption:'장면의 핵심 메시지를 입력하세요.',narration:'',duration:5,imageId:'',layout:'overlay',imageFit:'contain',imagePos:'50% 50%',deviceFrame:'none',shade:65,animation:'slowZoom',transition:'fade',textAnimation:'fade',sfx:null,voice:null,callout:null,...overrides});
 })();

@@ -240,6 +240,7 @@ function zipEntries(buffer) {
     const stat = fs.statSync(savedPath);
     assert.ok(/\.(mp4|webm)$/i.test(dl.suggestedFilename()), dl.suggestedFilename());
     assert.ok(stat.size > 4096, `exported video should be > 4KB, got ${stat.size} bytes`);
+    if (await page.locator('#vid-done-close').isVisible()) await page.locator('#vid-done-close').click();
   });
 
   await check('Dark mode persists across reload, dashboard search/sort works, and all viewports have zero overflow', async () => {

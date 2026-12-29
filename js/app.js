@@ -26,7 +26,8 @@
  if($('#theme-toggle'))$('#theme-toggle').onclick=()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
 
  function sampleCard(p){
-   return `<article class="sample-card"><div class="cover" style="--sample-color:${e(p.color)}"><span>${e(p.title)}</span><small>예시 화면 포함</small></div><div class="card-body"><h3>${e(p.title)}</h3><p class="hint">${e(p.description)}</p><div class="actions"><span class="badge">60초 · ${e(p.style)}</span><div class="actions" style="gap:5px"><button type="button" class="quiet small" data-sample-preview="${e(p.slug)}" aria-label="${e(p.title)} 미리보기">${Y.icon('play',13)} 미리보기</button><button class="small" data-sample="${e(p.slug)}">샘플 열기 ↗</button></div></div></div></article>`;
+   const thumb=p.images?.[0]?.src||'';
+   return `<article class="sample-card"><div class="cover" style="--sample-color:${e(p.color)}"><small>예시 화면 포함</small><span class="cover-label">${e(p.title)}</span>${thumb?`<div class="cover-mini" aria-hidden="true"><div class="cover-mini-bar"><i></i><i></i><i></i></div><img src="${e(thumb)}" alt="" loading="lazy"></div>`:''}</div><div class="card-body"><h3>${e(p.title)}</h3><p class="hint">${e(p.description)}</p><div class="actions"><span class="badge">60초 · ${e(p.style)}</span><div class="actions" style="gap:5px"><button type="button" class="quiet small" data-sample-preview="${e(p.slug)}" aria-label="${e(p.title)} 미리보기">${Y.icon('play',13)} 미리보기</button><button class="small" data-sample="${e(p.slug)}">샘플 열기 ↗</button></div></div></div></article>`;
  }
 
  function projectCard(p){
@@ -99,10 +100,12 @@
   const usage=Y.store.usage();
   const usageClass=usage.percent>=85?'danger':usage.percent>=65?'warn':'';
   const storageText=usage.idbBytes?`${(usage.bytes/1048576).toFixed(1)}MB · 대용량 ${(usage.idbBytes/1048576).toFixed(1)}MB`:`${(usage.bytes/1048576).toFixed(1)}MB / 5MB`;
-  $('#app').innerHTML=`<div class="home"><section class="hero"><div><div class="eyebrow">FOR TEACHERS, BY TEACHERS</div><h1>웹앱 하나,<br><em>영상 한 편.</em></h1><p>좋은 웹앱을 만들었다면, 이제 보여줄 차례입니다.<br>소개영상 제작은 엽쌤스쿨 영상제작기가 도와드립니다.</p><div class="actions"><button id="new-project" class="primary large">＋ 내 웹앱 영상 만들기</button><button id="import-project" class="large">프로젝트 불러오기</button></div><span class="hero-note">무료로, 가입 없이. 내 화면과 이야기만 준비하세요.</span></div><div class="hero-art"><button type="button" class="mock-player" id="hero-preview-btn" aria-label="대표 샘플 영상 미리보기"><span class="tiny">YOUR CLASSROOM, YOUR STORY</span><strong>교사가 만든 좋은 수업,<br>더 많은 교실에 닿도록.</strong><span class="play-row"><span class="play-circle" aria-hidden="true">${Y.icon('play',18)}</span><span class="play-hint">클릭해서 샘플 영상 바로 보기</span></span></button><div class="floating-tag">60초, 우리 수업의 가능성</div></div></section><div class="steps-strip"><span><b>01</b>웹앱 정보 입력</span><span><b>02</b>화면과 특징 선택</span><span><b>03</b>60초 영상 구성</span><span><b>04</b>녹음·동영상 저장</span></div><section id="projects"><div class="section-head"><div><h2>내 프로젝트</h2><p class="hint">이 브라우저에 저장한 이야기</p></div><div class="actions"><span class="storage-pill ${usageClass}"><span class="mini-bar"><i style="width:${usage.percent}%"></i></span>${storageText}</span><span class="hint num">${projects.length}개 프로젝트</span></div></div>${projects.length>=2?`<div class="dashboard-tools"><input type="search" id="project-search" value="${e(searchQuery)}" placeholder="프로젝트 이름·스타일 검색…" aria-label="프로젝트 검색"><select id="project-sort" aria-label="프로젝트 정렬"><option value="updated" ${sortBy==='updated'?'selected':''}>최근 수정순</option><option value="title" ${sortBy==='title'?'selected':''}>이름순</option></select></div>`:''}<div id="project-list-wrap">${visible.length?`<div class="card-grid">${visible.map(projectCard).join('')}</div>`:(projects.length?'<div class="empty">검색어와 일치하는 프로젝트가 없습니다.</div>':'<div class="empty">아직 저장한 영상이 없어요. 새 영상이나 샘플로 첫 이야기를 시작해 보세요.</div>')}</div></section><section id="samples"><div class="section-head"><div><h2>이런 영상은 어떨까요?</h2><p class="hint">6개의 샘플을 미리 보거나 열고, 내 웹앱에 맞게 바꿔 보세요.</p></div><div class="filter-chips" role="group" aria-label="샘플 스타일 필터">${[['all','전체 6개'],['edu','수업·교과'],['play','놀이·활동'],['mood','감성·시네마']].map(([k,lbl])=>`<button type="button" class="filter-chip ${sampleFilter===k?'active':''}" data-sample-filter="${k}" aria-pressed="${sampleFilter===k}">${lbl}</button>`).join('')}</div></div><div id="sample-grid" class="card-grid">${visibleSamples.map(sampleCard).join('')}</div></section></div>`;
+  $('#app').innerHTML=`<div class="home"><section class="hero"><div><div class="eyebrow">FOR TEACHERS, BY TEACHERS</div><h1>웹앱 하나,<br><em>영상 한 편.</em></h1><p>좋은 웹앱을 만들었다면, 이제 보여줄 차례입니다.<br>소개영상 제작은 엽쌤스쿨 영상제작기가 도와드립니다.</p><div class="actions"><button id="new-project" class="primary large">＋ 내 웹앱 영상 만들기</button><button id="import-project" class="large">프로젝트 불러오기</button></div><span class="hero-note">무료로, 가입 없이. 내 화면과 이야기만 준비하세요.</span></div><div class="hero-art"><button type="button" class="mock-player" id="hero-preview-btn" aria-label="대표 샘플 영상 미리보기"><span class="tiny">YOUR CLASSROOM, YOUR STORY</span><strong>교사가 만든 좋은 수업,<br>더 많은 교실에 닿도록.</strong><span class="play-row"><span class="play-circle" aria-hidden="true">${Y.icon('play',18)}</span><span class="play-hint">클릭해서 샘플 영상 바로 보기</span></span></button><div class="floating-tag">60초, 우리 수업의 가능성</div></div></section><div class="steps-strip"><span><b>01</b>웹앱 정보 입력</span><span><b>02</b>화면과 특징 선택</span><span><b>03</b>60초 영상 구성</span><span><b>04</b>녹음·동영상 저장</span></div><section id="projects"><div class="section-head"><div><h2>내 프로젝트</h2><p class="hint">이 브라우저에 저장한 이야기</p></div><div class="actions"><span class="storage-pill ${usageClass}"><span class="mini-bar"><i style="width:${usage.percent}%"></i></span>${storageText}</span><span class="hint num">${projects.length}개 프로젝트</span></div></div>${projects.length>=2?`<div class="dashboard-tools"><input type="search" id="project-search" value="${e(searchQuery)}" placeholder="프로젝트 이름·스타일 검색…" aria-label="프로젝트 검색"><select id="project-sort" aria-label="프로젝트 정렬"><option value="updated" ${sortBy==='updated'?'selected':''}>최근 수정순</option><option value="title" ${sortBy==='title'?'selected':''}>이름순</option></select></div>`:''}<div id="project-list-wrap">${visible.length?`<div class="card-grid">${visible.map(projectCard).join('')}</div>`:(projects.length?'<div class="empty">검색어와 일치하는 프로젝트가 없습니다.</div>':'<div class="empty">아직 저장한 영상이 없어요. 새 영상이나 샘플로 첫 이야기를 시작해 보세요.<div class="actions"><button type="button" class="small primary" id="empty-sample-start">▶ 대표 샘플로 바로 시작</button><button type="button" class="small" id="empty-prd-start">✦ PRD 문서로 시작</button></div></div>')}</div></section><section id="samples"><div class="section-head"><div><h2>이런 영상은 어떨까요?</h2><p class="hint">6개의 샘플을 미리 보거나 열고, 내 웹앱에 맞게 바꿔 보세요.</p></div><div class="filter-chips" role="group" aria-label="샘플 스타일 필터">${[['all','전체 6개'],['edu','수업·교과'],['play','놀이·활동'],['mood','감성·시네마']].map(([k,lbl])=>`<button type="button" class="filter-chip ${sampleFilter===k?'active':''}" data-sample-filter="${k}" aria-pressed="${sampleFilter===k}">${lbl}</button>`).join('')}</div></div><div id="sample-grid" class="card-grid">${visibleSamples.map(sampleCard).join('')}</div></section></div>`;
   $('#new-project').insertAdjacentHTML('afterend',`<button id="prd-new" class="large">${Y.icon('sparkle',15)} PRD로 영상 만들기</button>`);
   $('#prd-new').onclick=Y.openPRDImport;
   $('#new-project').onclick=newProject;
+  if($('#empty-sample-start'))$('#empty-sample-start').onclick=()=>{const p=Y.clone(Y.catalog.samples[0]);p.id=Y.id();delete p.updatedAt;Y.store.open(p);Y.enterEditor(5);navigateEditor();};
+  if($('#empty-prd-start'))$('#empty-prd-start').onclick=Y.openPRDImport;
   $('#import-project').onclick=()=>$('#project-file').click();
   if($('#hero-preview-btn'))$('#hero-preview-btn').onclick=()=>openSamplePreview();
   if($('#project-search'))$('#project-search').oninput=ev=>{
@@ -138,13 +141,33 @@
    else if(ev.target.id==='help-prd'){document.querySelector('#modal').close();Y.openPRDImport();}
    else if(ev.target.id==='help-sample'){document.querySelector('#modal').close();openSamplePreview();}
  });
+ Y.openShortcutsModal=()=>Y.modal('키보드 단축키',`
+   <p class="hint">입력창에 커서가 있을 때는 글자 편집 키가 우선 동작합니다.</p>
+   <div class="kbd-grid">
+     <div class="kbd-group">
+       <h3>재생 &amp; 탐색</h3>
+       <div class="kbd-row"><span>재생 / 일시정지</span><span class="kbd-keys"><kbd>Space</kbd><kbd>K</kbd></span></div>
+       <div class="kbd-row"><span>5초 뒤로 / 앞으로</span><span class="kbd-keys"><kbd>J</kbd><kbd>L</kbd></span></div>
+       <div class="kbd-row"><span>이전 / 다음 장면</span><span class="kbd-keys"><kbd>←</kbd><kbd>→</kbd></span></div>
+       <div class="kbd-row"><span>단축키 보기</span><span class="kbd-keys"><kbd>?</kbd></span></div>
+     </div>
+     <div class="kbd-group">
+       <h3>편집 &amp; 저장</h3>
+       <div class="kbd-row"><span>스크린샷 바로 붙여넣기</span><span class="kbd-keys"><kbd>Ctrl</kbd><kbd>V</kbd></span></div>
+       <div class="kbd-row"><span>프로젝트 저장</span><span class="kbd-keys"><kbd>Ctrl</kbd><kbd>S</kbd></span></div>
+       <div class="kbd-row"><span>되돌리기 / 다시 실행</span><span class="kbd-keys"><kbd>Ctrl</kbd><kbd>Z</kbd></span></div>
+       <div class="kbd-row"><span>선택 장면 복제 / 삭제</span><span class="kbd-keys"><kbd>Ctrl</kbd><kbd>D</kbd><kbd>Del</kbd></span></div>
+     </div>
+   </div>
+ `);
  window.addEventListener('keydown',ev=>{
   if(!inEditor||$('#modal').open)return;
   const editing=/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)||ev.target.isContentEditable,ctrl=ev.ctrlKey||ev.metaKey;
   if(ctrl&&ev.key.toLowerCase()==='s'){ev.preventDefault();Y.store.save();Y.toast(Y.store.warning()||'프로젝트를 저장했습니다.');return;}
   if(editing)return;
   const key=ev.key.toLowerCase();
-  if(ctrl&&key==='z'){ev.preventDefault();ev.shiftKey?Y.store.redo():Y.store.undo();}
+  if(ev.key==='?'&&!ctrl&&!ev.altKey){ev.preventDefault();Y.openShortcutsModal();}
+  else if(ctrl&&key==='z'){ev.preventDefault();ev.shiftKey?Y.store.redo():Y.store.undo();}
   else if(ctrl&&key==='d'){ev.preventDefault();Y.duplicateScene();}
   else if(ev.key==='Delete'){ev.preventDefault();Y.deleteScene();}
   else if(ev.code==='Space'&&ev.target.tagName!=='BUTTON'){ev.preventDefault();Y.player?.toggle();}
