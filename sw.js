@@ -1,7 +1,7 @@
 // 엽쌤스쿨 영상제작기 서비스 워커: 앱 설치(홈 화면에 추가)와 완전 오프라인 열기를 돕는다.
 // 우리 사이트 파일은 새 버전을 먼저 받아 오고, 오프라인일 때는 캐시된 앱 전체를 사용한다.
 // 프로젝트 데이터(브라우저 저장소 · IndexedDB)는 건드리지 않는다.
-const CACHE_VERSION = 'making-film-v3';
+const CACHE_VERSION = 'making-film-v3.1';
 // 같은 주소(gmlduqzhd123-lab.github.io)의 다른 앱들과 저장소를 함께 쓰므로, 이 앱의 이전 캐시만 지운다.
 const CACHE_PREFIX = 'making-film-v';
 const APP_SHELL = [

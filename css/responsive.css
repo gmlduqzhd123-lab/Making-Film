@@ -14,12 +14,18 @@
   .workspace{grid-column:2;grid-row:1}
   .settings-panel{grid-column:1;grid-row:1 / span 2}
   .scene-list{grid-template-columns:repeat(2,1fr)}
-  .hero h1{font-size:46px}
-  .hero{gap:25px}
-  .mock-player strong{font-size:27px}
+  .hero h1{font-size:44px}
+  .hero{grid-template-columns:1.15fr .85fr;gap:24px}
+  .hero .actions{gap:8px}
+  .hero .actions .large{padding:11px 14px;font-size:13px}
+  .summary-tools button{font-size:11.5px;padding:6px 4px;gap:4px}
+  .mock-player strong{font-size:26px}
   .hero-art{padding:20px 0}
   .home{padding-top:32px}
   .card-grid{gap:14px}
+}
+@media(max-width:1023px){
+  .editor-header{align-items:stretch;flex-direction:column;gap:10px}
 }
 @media(max-width:767px){
   .topbar{height:76px;padding:0 12px}
@@ -32,24 +38,31 @@
   .hero{grid-template-columns:1fr;padding-bottom:30px}
   .hero h1{font-size:40px}
   .hero-art{display:none}
-  .steps-strip{padding:16px;gap:8px;flex-wrap:wrap}
-  .steps-strip span{flex-basis:45%;font-size:12px}
+  .hero .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .hero .actions #new-project{grid-column:1 / -1}
+  .hero .actions .large{padding:11px 10px;font-size:13px}
+  .steps-strip{display:grid;grid-template-columns:1fr 1fr;padding:14px;gap:8px 10px}
+  .steps-strip span{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .steps-strip b{margin-right:6px}
   .card-grid{grid-template-columns:1fr}
   .sample-card .cover{height:130px}
   .editor-shell{padding:14px 10px}
-  .editor-header{align-items:start;flex-direction:column}
+  .editor-header{align-items:stretch;flex-direction:column;gap:10px}
   .editor-layout{display:flex;flex-direction:column}
   .settings-panel,.workspace,.right-panel{width:100%}
   .settings-panel .panel-content{padding:16px}
   .right-panel .scene-list{grid-template-columns:1fr}
   .result-actions{grid-template-columns:1fr 1fr}
+  .summary-tools{gap:6px}
+  .summary-tools button{font-size:11px;padding:6px 4px;gap:3px}
   .export-hub-grid{grid-template-columns:1fr}
   .metric-grid{grid-template-columns:repeat(2,1fr);gap:8px}
   .metric{padding:10px}
   .topbar .quiet{font-size:12px}
   footer{flex-direction:column;gap:5px;padding:20px}
-  .editor-header .actions{gap:5px}
-  .editor-header button{font-size:12px;padding:7px 10px}
+  #focus-mode-toggle{display:none}
+  .editor-header .actions{gap:4px;flex-wrap:nowrap}
+  .editor-header button{font-size:11.5px;padding:6px 7px}
   .timeline-scene{font-size:10px;padding:6px 4px;min-width:18px}
   .timeline-scene .tl-title{display:none}
   .player-wrap{padding:0 10px 12px}
