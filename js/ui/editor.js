@@ -1,6 +1,6 @@
 (() => {
  const Y=window.YVM,$=s=>document.querySelector(s),e=Y.esc;
- const ui={step:1,selected:null,tab:'summary',sceneTab:'all',mobilePane:'scene',step4Open:{basic:true,typo:true,brand:true},player:null,position:0,listCollapsed:false,focusMode:false,pickingCallout:false};
+ const ui={step:1,selected:null,tab:'summary',sceneTab:'all',mobilePane:'scene',previewCollapsed:false,step4Open:{basic:true,typo:true,brand:true},player:null,position:0,listCollapsed:false,focusMode:false,pickingCallout:false};
  let suppressTimelineClickUntil=0;
  const categories=['체육','사회','역사','음악','국어','AI','코딩','놀이','업무효율','기타'];
  const THEME_SWATCHES={
@@ -66,7 +66,7 @@
   if(ui.step===2)html=`<h2 class="step-title">핵심 기능을 골라요</h2><p class="hint">가장 중요한 기능부터 최대 5개.<br>드래그하거나 화살표로 순서를 바꿔요.</p><div id="feature-list">${p.features.map((f,i)=>`<div class="feature-row" draggable="true" data-feature="${i}"><span class="grip" aria-hidden="true">⠿</span><input aria-label="핵심 기능 ${i+1}" value="${e(f)}" data-feature-input="${i}" placeholder="기능 ${i+1}"><button class="quiet small" data-feature-up="${i}" aria-label="기능 ${i+1} 위로" ${i===0?'disabled':''}>↑</button><button class="quiet small danger" data-feature-delete="${i}" aria-label="기능 ${i+1} 삭제">×</button></div>`).join('')}</div><button id="feature-add" class="full" ${p.features.length>=5?'disabled':''}>＋ 기능 추가</button><div class="mini-note">입력한 순서대로 주요 장면에 배치됩니다. 네 번째·다섯 번째 기능은 교육적 가치 장면에서 함께 소개해요.</div>${field('로그인 여부 / 접근 방법','login',p.login)}${field('수업 소요 시간 (분)','classTime',p.classTime)}${field('학생 참여 방식','participation',p.participation)}`;
   if(ui.step===3){
     const usage=Y.store.usage(), usedMap=imageUsageMap(p);
-    html=`<h2 class="step-title">실제 화면을 넣어요</h2><p class="hint">최소 1장 · 권장 5–10장 · <b>Ctrl+V 붙여넣기 가능</b><br>PNG, JPG, WEBP / 한 장당 20MB 이하</p><label class="dropzone" id="image-drop">＋<strong>클릭하거나 이미지를 놓으세요</strong><small>캡처 후 Ctrl+V로 바로 붙여 넣을 수 있어요 (최대 1920px)</small><input id="image-files" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden></label><div class="check-row"><label><input id="webp-option" type="checkbox" checked> WebP로 용량 줄이기</label></div>${p.images.length&&p.scenes.length?'<div class="actions" style="margin-bottom:10px"><button type="button" id="auto-assign-images" class="small full">빈 장면에 이미지 자동 채우기</button></div>':''}${p.images.length?`<div class="actions" style="margin-bottom:6px"><button type="button" id="compress-images" class="small full">이미지 용량 최적화 (로컬 ${formatMB(usage.bytes)}MB${usage.idbBytes?` · 대용량 ${formatMB(usage.idbBytes)}MB`:''})</button></div>`:''}<div class="asset-grid">${p.images.map((img,i)=>{const nums=usedMap.get(img.id)||[];return `<div class="asset-card" draggable="true" data-image="${e(img.id)}"><span class="asset-usage ${nums.length?'':'unused'}">${nums.length?`장면 ${nums.join(',')}`:'미사용'}</span><img src="${e(img.src)}" alt="${e(img.name)}" loading="lazy"><input aria-label="이미지 ${i+1} 장면 이름" data-image-name="${e(img.id)}" value="${e(img.name)}"><div class="actions"><button class="quiet small" data-image-up="${i}" aria-label="이미지 ${i+1} 위로" ${i===0?'disabled':''}>↑</button><button class="quiet small" data-image-down="${i}" aria-label="이미지 ${i+1} 아래로" ${i===p.images.length-1?'disabled':''}>↓</button><button class="quiet small danger" data-image-delete="${e(img.id)}" aria-label="이미지 ${i+1} 삭제">삭제</button></div></div>`;}).join('')}</div><p class="asset-drag-hint">이미지를 오른쪽 장면 카드에 끌어다 놓아도 적용됩니다.</p>`;
+    html=`<h2 class="step-title">실제 화면을 넣어요</h2><p class="hint">최소 1장 · 권장 5–10장 · <b class="desktop-only">Ctrl+V 붙여넣기 가능</b><b class="touch-only">사진첩에서 바로 선택</b><br>PNG, JPG, WEBP / 한 장당 20MB 이하</p><label class="dropzone" id="image-drop">＋<strong><span class="desktop-only">클릭하거나 이미지를 놓으세요</span><span class="touch-only">터치해서 사진첩·파일 선택</span></strong><small><span class="desktop-only">캡처 후 Ctrl+V로 바로 붙여 넣을 수 있어요 (최대 1920px)</span><span class="touch-only">여러 장을 한 번에 올릴 수 있어요 (최대 1920px 자동 정리)</span></small><input id="image-files" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden></label><div class="check-row"><label><input id="webp-option" type="checkbox" checked> WebP로 용량 줄이기</label></div>${p.images.length&&p.scenes.length?'<div class="actions" style="margin-bottom:10px"><button type="button" id="auto-assign-images" class="small full">빈 장면에 이미지 자동 채우기</button></div>':''}${p.images.length?`<div class="actions" style="margin-bottom:6px"><button type="button" id="compress-images" class="small full">이미지 용량 최적화 (로컬 ${formatMB(usage.bytes)}MB${usage.idbBytes?` · 대용량 ${formatMB(usage.idbBytes)}MB`:''})</button></div>`:''}<div class="asset-grid">${p.images.map((img,i)=>{const nums=usedMap.get(img.id)||[];return `<div class="asset-card" draggable="true" data-image="${e(img.id)}"><span class="asset-usage ${nums.length?'':'unused'}">${nums.length?`장면 ${nums.join(',')}`:'미사용'}</span><img src="${e(img.src)}" alt="${e(img.name)}" loading="lazy"><input aria-label="이미지 ${i+1} 장면 이름" data-image-name="${e(img.id)}" value="${e(img.name)}"><div class="actions"><button class="quiet small" data-image-up="${i}" aria-label="이미지 ${i+1} 위로" ${i===0?'disabled':''}>↑</button><button class="quiet small" data-image-down="${i}" aria-label="이미지 ${i+1} 아래로" ${i===p.images.length-1?'disabled':''}>↓</button><button class="quiet small danger" data-image-delete="${e(img.id)}" aria-label="이미지 ${i+1} 삭제">삭제</button></div></div>`;}).join('')}</div><p class="asset-drag-hint"><span class="desktop-only">이미지를 오른쪽 장면 카드에 끌어다 놓아도 적용됩니다.</span><span class="touch-only">↑/↓ 버튼으로 이미지 순서를 바꿀 수 있습니다.</span></p>`;
   }
   if(ui.step===4){
     const ratio=p.ratio||'16:9';
@@ -133,7 +133,7 @@
       <label class="field">장면 이름<input data-scene-field="title" value="${e(s.title)}"></label>
       <div class="inline">
         <label class="field">시작 시간<input value="${Y.time(s.start)}" readonly aria-label="장면 시작 시간 자동 계산"></label>
-        <label class="field">장면 길이 (초)<input data-scene-field="duration" type="number" min="1" max="120" step="0.1" value="${s.duration}"></label>
+        <div class="field"><label for="scene-duration-input">장면 길이 (초)</label><div class="dur-stepper"><button type="button" id="scene-dur-dec" class="small" aria-label="장면 길이 0.5초 줄이기">−</button><input id="scene-duration-input" data-scene-field="duration" type="number" min="1" max="120" step="0.1" value="${s.duration}"><button type="button" id="scene-dur-inc" class="small" aria-label="장면 길이 0.5초 늘리기">＋</button></div></div>
       </div>
       <p class="hint" id="scene-end-hint">종료 ${Y.time(s.end)} · 앞 장면과 이어지도록 시간을 자동 정렬해요.</p>
       <label class="field">화면 문구<textarea data-scene-field="caption">${e(s.caption)}</textarea></label>
@@ -368,17 +368,31 @@
    Y.refreshPreview();
  }
 
+ const QUICK_LAYOUTS=[['overlay','오버레이'],['split','분할'],['focus','하단'],['typo','타이포']];
+ const QUICK_FRAMES=[['none','원본'],['card','카드'],['browser','브라우저'],['tablet','태블릿']];
+ const QUICK_RATIOS=['16:9','9:16','1:1'];
+
  function stageQuickbarHTML(p){
    const s=p.scenes.find(x=>x.id===ui.selected);
    const ratio=p.ratio||'16:9';
    const layout=s?.layout||'overlay';
    const dFrame=s?.deviceFrame||'none';
    const hasCallout=!!s?.callout;
-   return `<div class="stage-quickbar" id="stage-quickbar" role="toolbar" aria-label="빠른 화면 연출">
-     <div class="quick-group" role="group" aria-label="장면 배치">${[['overlay','오버레이'],['split','분할'],['focus','하단'],['typo','타이포']].map(([k,lbl])=>`<button type="button" data-quick-layout="${k}" class="${layout===k?'active':''}" ${s?'':'disabled'} aria-pressed="${layout===k}">${lbl}</button>`).join('')}</div>
-     <div class="quick-group" role="group" aria-label="디바이스 목업">${[['none','원본'],['card','카드'],['browser','브라우저'],['tablet','태블릿']].map(([k,lbl])=>`<button type="button" data-quick-frame="${k}" class="${dFrame===k?'active':''}" ${s?'':'disabled'} aria-pressed="${dFrame===k}">${lbl}</button>`).join('')}</div>
-     <div class="quick-group" role="group" aria-label="화면 비율">${['16:9','9:16','1:1'].map(r=>`<button type="button" data-quick-ratio="${r}" class="${ratio===r?'active':''}" aria-pressed="${ratio===r}">${r}</button>`).join('')}</div>
-     <button type="button" id="quick-callout-btn" class="quick-action-btn ${hasCallout?'active':''}" ${s?'':'disabled'} aria-pressed="${hasCallout}" title="화면 강조 박스 켜기/지정">${Y.icon('target',12)} 강조</button>
+   const layoutLbl=QUICK_LAYOUTS.find(x=>x[0]===layout)?.[1]||'오버레이';
+   const frameLbl=QUICK_FRAMES.find(x=>x[0]===dFrame)?.[1]||'원본';
+   return `<div id="stage-quickbar-wrap">
+     <div class="stage-quickbar" id="stage-quickbar" role="toolbar" aria-label="빠른 화면 연출">
+       <div class="quick-group" role="group" aria-label="장면 배치">${QUICK_LAYOUTS.map(([k,lbl])=>`<button type="button" data-quick-layout="${k}" class="${layout===k?'active':''}" ${s?'':'disabled'} aria-pressed="${layout===k}">${lbl}</button>`).join('')}</div>
+       <div class="quick-group" role="group" aria-label="디바이스 목업">${QUICK_FRAMES.map(([k,lbl])=>`<button type="button" data-quick-frame="${k}" class="${dFrame===k?'active':''}" ${s?'':'disabled'} aria-pressed="${dFrame===k}">${lbl}</button>`).join('')}</div>
+       <div class="quick-group" role="group" aria-label="화면 비율">${QUICK_RATIOS.map(r=>`<button type="button" data-quick-ratio="${r}" class="${ratio===r?'active':''}" aria-pressed="${ratio===r}">${r}</button>`).join('')}</div>
+       <button type="button" id="quick-callout-btn" class="quick-action-btn ${hasCallout?'active':''}" ${s?'':'disabled'} aria-pressed="${hasCallout}" title="화면 강조 박스 켜기/지정">${Y.icon('target',12)} 강조</button>
+     </div>
+     <div class="mobile-quickbar" id="mobile-quickbar" role="toolbar" aria-label="모바일 빠른 화면 연출">
+       <button type="button" data-mob-cycle="layout" ${s?'':'disabled'} aria-label="장면 배치 전환">${e(layoutLbl)}</button>
+       <button type="button" data-mob-cycle="frame" ${s?'':'disabled'} aria-label="목업 프레임 전환">${e(frameLbl)}</button>
+       <button type="button" data-mob-cycle="ratio" aria-label="화면 비율 전환">${e(ratio)}</button>
+       <button type="button" id="mob-callout-btn" class="${hasCallout?'active':''}" ${s?'':'disabled'} aria-pressed="${hasCallout}">${Y.icon('target',12)} 강조</button>
+     </div>
    </div>`;
  }
 
@@ -398,7 +412,8 @@
     return `<button class="timeline-scene ${s.id===ui.selected?'active':''}" data-timeline="${e(s.id)}" data-role="${e(s.type)}" style="flex:${s.duration}" title="${e(tip)}" aria-label="장면 ${i+1} ${e(s.title)}로 이동">${img?`<span class="tl-bg" style="background-image:url(${e(JSON.stringify(img.src))})"></span>`:''}<strong><span>${String(i+1).padStart(2,'0')}</span>${dots?`<span class="tl-dots">${dots}</span>`:''}</strong><span class="tl-title">${e(s.title)}</span><span class="tl-dur">${s.duration}s</span><span class="timeline-resize" data-resize="${e(s.id)}" title="드래그해서 길이 조절"></span></button>`;
   }).join('');
   const audioStrip=p.scenes.length?`<div class="timeline-audio-strip"><div class="audio-track-row"><span class="audio-track-label">BGM</span><button type="button" id="tl-bgm-jump" class="audio-bgm-bar ${p.bgm?'':'empty'}">${Y.icon('music',12)} ${p.bgm?e(p.bgm.name):'배경음악 없음 · 클릭해서 내장 BGM 추가'}</button></div><div class="audio-track-row"><span class="audio-track-label">음성·효과</span><div class="audio-voice-segs">${p.scenes.map((s,i)=>`<button type="button" class="audio-voice-seg ${s.voice?'has-voice':''} ${s.sfx?'has-sfx':''}" data-audio-seg="${e(s.id)}" style="flex:${s.duration}" title="장면 ${i+1} ${s.voice?'음성 녹음 있음':(s.sfx?'효과음 있음':'음성/효과음 없음')} — 클릭해서 편집">${s.voice?'●':(s.sfx?'♪':'')}</button>`).join('')}</div></div></div>`:'';
-  $('#app').innerHTML=`<div class="editor-shell"><div class="editor-header"><div class="editor-title-wrap"><h1><input id="inline-project-title" class="inline-title-input" value="${e(p.title)}" placeholder="새 소개영상" aria-label="프로젝트 이름"></h1><p>${e(p.style)} · ${e(p.ratio||'16:9')} · ${p.duration}초 · <span id="save-status" class="save-status">${e(Y.store.warning()?'⚠ JSON 저장 필요':(usage.usingIdb?'✓ 대용량 저장됨 (IndexedDB)':'이 기기에서 자동 저장'))}</span><span class="storage-pill ${usageClass}" title="브라우저 저장 공간 사용량"><span class="mini-bar"><i style="width:${usage.percent}%"></i></span>${usageLabel}</span></p></div><div class="actions"><button type="button" id="focus-mode-toggle" class="small ${ui.focusMode?'primary':''}" aria-pressed="${ui.focusMode}" title="좌측 설정 패널 접기/열기">${Y.icon('panel',14)} ${ui.focusMode?'설정 열기':'집중 편집'}</button><button type="button" id="shortcut-help-btn" class="small" title="키보드 단축키 (?)" aria-label="키보드 단축키">${Y.icon('keyboard',15)}</button><button id="undo" class="small" ${Y.store.canUndo()?'':'disabled'} aria-label="되돌리기 Ctrl Z">${Y.icon('undo',15)}</button><button id="redo" class="small" ${Y.store.canRedo()?'':'disabled'} aria-label="다시 실행 Ctrl Shift Z">${Y.icon('redo',15)}</button><button id="save-local">프로젝트 저장</button><button data-export="project.json">JSON 저장</button><button id="header-zip" class="primary">영상 내보내기 ↗</button></div></div><div class="editor-layout ${ui.focusMode?'focus-mode':''}" data-mobile-pane="${e(ui.mobilePane)}">${wizard(p)}<div class="mobile-editor-tabs" role="tablist" aria-label="모바일 편집 영역 전환">${[['wizard','설정 (1–5)'],['workspace','타임라인·내보내기'],['scene','장면 편집']].map(([k,lbl])=>`<button type="button" data-mobile-tab="${k}" class="${ui.mobilePane===k?'active':''}" aria-pressed="${ui.mobilePane===k}">${lbl}</button>`).join('')}</div><div class="workspace"><section class="panel preview-panel"><div class="preview-head"><strong>영상 미리보기</strong><span>${e(p.ratio||'16:9')} · 문구·자막 클릭 시 바로 편집</span></div>${stageQuickbarHTML(p)}<div class="studio-bezel"><div class="player-wrap"><div id="preview"></div></div></div></section><section class="panel"><div class="panel-head"><h2>장면 타임라인</h2><span class="hint">${p.scenes.length}개 장면 · ${p.duration}초</span></div><div class="timeline-area"><div class="timeline-ruler"><span>00:00</span><span>${Y.time(p.duration/2)}</span><span>${Y.time(p.duration)}</span></div><div class="timeline-track">${timelineBlocks}<div class="playhead"></div></div>${audioStrip}</div></section>${results(p)}</div>${sceneEditor(p)}</div></div>`;
+  const mobileTabs=[['wizard','설정','sliders'],['workspace','타임라인','film'],['scene','장면 편집','edit']];
+  $('#app').innerHTML=`<div class="editor-shell"><div class="editor-header"><div class="editor-title-wrap"><h1><input id="inline-project-title" class="inline-title-input" value="${e(p.title)}" placeholder="새 소개영상" aria-label="프로젝트 이름"></h1><p>${e(p.style)} · ${e(p.ratio||'16:9')} · ${p.duration}초 · <span id="save-status" class="save-status">${e(Y.store.warning()?'⚠ JSON 저장 필요':(usage.usingIdb?'✓ 대용량 저장됨 (IndexedDB)':'이 기기에서 자동 저장'))}</span><span class="storage-pill ${usageClass}" title="브라우저 저장 공간 사용량"><span class="mini-bar"><i style="width:${usage.percent}%"></i></span>${usageLabel}</span></p></div><div class="actions"><button type="button" id="focus-mode-toggle" class="small ${ui.focusMode?'primary':''}" aria-pressed="${ui.focusMode}" title="좌측 설정 패널 접기/열기">${Y.icon('panel',14)} ${ui.focusMode?'설정 열기':'집중 편집'}</button><button type="button" id="shortcut-help-btn" class="small" title="키보드 단축키 (?)" aria-label="키보드 단축키">${Y.icon('keyboard',15)}</button><button id="undo" class="small" ${Y.store.canUndo()?'':'disabled'} aria-label="되돌리기 Ctrl Z">${Y.icon('undo',15)}</button><button id="redo" class="small" ${Y.store.canRedo()?'':'disabled'} aria-label="다시 실행 Ctrl Shift Z">${Y.icon('redo',15)}</button><button id="save-local"><span class="mob-hide">프로젝트 </span>저장</button><button data-export="project.json">JSON<span class="mob-hide"> 저장</span></button><button id="header-zip" class="primary"><span class="mob-hide">영상 </span>내보내기 ↗</button></div></div><div class="editor-layout ${ui.focusMode?'focus-mode':''}" data-mobile-pane="${e(ui.mobilePane)}">${wizard(p)}<div class="mobile-editor-tabs" role="tablist" aria-label="모바일 편집 영역 전환">${mobileTabs.map(([k,lbl,ic])=>`<button type="button" data-mobile-tab="${k}" class="${ui.mobilePane===k?'active':''}" aria-pressed="${ui.mobilePane===k}">${Y.icon(ic,14)} ${lbl}</button>`).join('')}</div><div class="workspace"><section class="panel preview-panel ${ui.previewCollapsed?'preview-collapsed':''}"><div class="preview-head"><strong>영상 미리보기</strong><span>${e(p.ratio||'16:9')} · 문구·자막 클릭 시 바로 편집</span><button type="button" id="mobile-preview-toggle" class="quiet small mobile-only" aria-pressed="${ui.previewCollapsed}">${ui.previewCollapsed?'펼치기 ▾':'접기 ▴'}</button></div>${stageQuickbarHTML(p)}<div class="studio-bezel"><div class="player-wrap"><div id="preview"></div></div></div></section><section class="panel"><div class="panel-head"><h2>장면 타임라인</h2><span class="hint">${p.scenes.length}개 장면 · ${p.duration}초</span></div><div class="timeline-area"><div class="timeline-ruler"><span>00:00</span><span>${Y.time(p.duration/2)}</span><span>${Y.time(p.duration)}</span></div><div class="timeline-track">${timelineBlocks}<div class="playhead"></div></div>${audioStrip}</div></section>${results(p)}</div>${sceneEditor(p)}</div></div>`;
   attachPlayer(pos);bind();
  };
 
@@ -419,7 +434,7 @@
      el.setAttribute('aria-pressed',String(sel));
    });
    document.querySelectorAll('[data-timeline]').forEach(el=>el.classList.toggle('active',el.dataset.timeline===id));
-   const qb=$('#stage-quickbar');
+   const qb=$('#stage-quickbar-wrap');
    if(qb){qb.outerHTML=stageQuickbarHTML(p);bindStageQuickbar();}
    const wrap=$('#scene-fields-wrap');
    if(wrap){wrap.innerHTML=sceneFieldsHTML(p);bindSceneFields();}
@@ -544,6 +559,20 @@
      if(input.tagName==='SELECT')input.onchange=()=>{update();Y.renderEditor();};
      else input.oninput=()=>{update();syncReadouts();};
    });
+   const stepDur=delta=>{
+     let nextVal=null;
+     Y.store.change(p=>{
+       const s=p.scenes.find(x=>x.id===ui.selected);
+       if(!s)return;
+       s.duration=Math.min(120,Math.max(1,Math.round((s.duration+delta)*10)/10));
+       nextVal=s.duration;
+     },{render:false,group:'scene-'+ui.selected+'-duration'});
+     const durEl=$('[data-scene-field="duration"]');
+     if(durEl&&nextVal!==null)durEl.value=nextVal;
+     syncReadouts();
+   };
+   on('scene-dur-dec',()=>stepDur(-0.5));
+   on('scene-dur-inc',()=>stepDur(0.5));
    if($('#scene-quick-image'))$('#scene-quick-image').onchange=async ev=>{
      const file=ev.target.files[0];ev.target.value='';if(!file)return;
      try{
@@ -689,19 +718,46 @@
    document.querySelectorAll('[data-quick-ratio]').forEach(btn=>btn.onclick=()=>{
      Y.store.change(p=>{p.ratio=btn.dataset.quickRatio;});
    });
-   const cBtn=$('#quick-callout-btn');
-   if(cBtn)cBtn.onclick=()=>{
+   document.querySelectorAll('[data-mob-cycle]').forEach(btn=>btn.onclick=()=>{
+     const kind=btn.dataset.mobCycle;
+     const p=Y.store.get(),s=p.scenes.find(x=>x.id===ui.selected);
+     if(kind==='layout'&&s){
+       const keys=QUICK_LAYOUTS.map(x=>x[0]);
+       const next=keys[(keys.indexOf(s.layout||'overlay')+1)%keys.length];
+       Y.store.change(proj=>{const sc=proj.scenes.find(x=>x.id===ui.selected);if(sc)sc.layout=next;});
+     }else if(kind==='frame'&&s){
+       const keys=QUICK_FRAMES.map(x=>x[0]);
+       const next=keys[(keys.indexOf(s.deviceFrame||'none')+1)%keys.length];
+       Y.store.change(proj=>{const sc=proj.scenes.find(x=>x.id===ui.selected);if(sc)sc.deviceFrame=next;});
+     }else if(kind==='ratio'){
+       const next=QUICK_RATIOS[(QUICK_RATIOS.indexOf(p.ratio||'16:9')+1)%QUICK_RATIOS.length];
+       Y.store.change(proj=>{proj.ratio=next;});
+     }
+   });
+   const toggleQuickCallout=()=>{
      const p=Y.store.get(),s=p.scenes.find(x=>x.id===ui.selected);
      if(!s)return;
+     if(ui.previewCollapsed){
+       ui.previewCollapsed=false;
+       $('.preview-panel')?.classList.remove('preview-collapsed');
+       const pt=$('#mobile-preview-toggle');
+       if(pt){pt.textContent='접기 ▴';pt.setAttribute('aria-pressed','false');}
+     }
      if(!s.callout){
        Y.store.change(proj=>{const sc=proj.scenes.find(x=>x.id===ui.selected);if(sc)sc.callout={x:52,y:34,w:30,h:22,label:'여기를 눌러요'};});
        Y.toast('화면 강조 박스를 추가했습니다. 미리보기 위에서 드래그해 위치를 바꿀 수 있어요.');
      }else{
        ui.pickingCallout=!ui.pickingCallout;
        $('#preview .vp-stage')?.classList.toggle('picking-callout',ui.pickingCallout);
+       $('#quick-callout-btn')?.classList.toggle('primary',ui.pickingCallout);
+       $('#mob-callout-btn')?.classList.toggle('primary',ui.pickingCallout);
        if(ui.pickingCallout)Y.toast('미리보기 화면 위에서 강조할 영역을 드래그하세요.');
      }
    };
+   const cBtn=$('#quick-callout-btn');
+   if(cBtn)cBtn.onclick=toggleQuickCallout;
+   const mobCBtn=$('#mob-callout-btn');
+   if(mobCBtn)mobCBtn.onclick=toggleQuickCallout;
  }
 
  function wireDndVisuals(el){
@@ -735,6 +791,15 @@
     if(layout)layout.dataset.mobilePane=ui.mobilePane;
     document.querySelectorAll('[data-mobile-tab]').forEach(b=>{const a=b.dataset.mobileTab===ui.mobilePane;b.classList.toggle('active',a);b.setAttribute('aria-pressed',String(a));});
   });
+  if($('#mobile-preview-toggle'))$('#mobile-preview-toggle').onclick=()=>{
+    ui.previewCollapsed=!ui.previewCollapsed;
+    $('.preview-panel')?.classList.toggle('preview-collapsed',ui.previewCollapsed);
+    const btn=$('#mobile-preview-toggle');
+    if(btn){
+      btn.textContent=ui.previewCollapsed?'펼치기 ▾':'접기 ▴';
+      btn.setAttribute('aria-pressed',String(ui.previewCollapsed));
+    }
+  };
   document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{ui.step=Number(b.dataset.step);Y.renderEditor();});
   $('#step-prev').onclick=()=>{ui.step--;Y.renderEditor();};if($('#step-next'))$('#step-next').onclick=()=>{ui.step++;Y.renderEditor();};
   document.querySelectorAll('[data-project]').forEach(input=>{const update=()=>{const key=input.dataset.project;Y.store.change(p=>{p[key]=['targetDuration','bgmFadeIn','bgmFadeOut'].includes(key)?Math.max(0,Math.min(90,Number(input.value)||0)):input.value;if(key==='category')p.style=Y.recommend(p.category);},{render:false,group:'project-'+key});};if(input.tagName==='SELECT')input.onchange=()=>{update();Y.renderEditor();};else input.oninput=()=>{update();syncReadouts();};});
@@ -864,9 +929,11 @@
    const p=Y.store.get();
    if(!p.scenes.length){Y.toast('영상 구성을 먼저 만들어 주세요.');return;}
    let controller=null, resultUrl='';
+   const canRecord=!Y.canExportVideo||Y.canExportVideo();
    Y.modal('동영상 파일 내보내기 (로컬 녹화)',`
      <p class="hint">외부 서버 없이 이 브라우저 안에서 <b>${e(p.ratio||'16:9')} · ${p.duration}초</b> 영상을 실시간 렌더링하여 MP4 또는 WebM 파일로 저장합니다. (글꼴·디바이스 목업·자동 덕킹·효과음·녹음 음성·강조 박스 포함)</p>
-     <div class="mini-note">⚠ 녹화가 끝날 때까지 <b>현재 브라우저 탭을 유지</b>해 주세요. 다른 탭으로 전환하면 절전 기능으로 프레임이 지연될 수 있습니다.</div>
+     ${canRecord?`
+     <div class="mini-note">⚠ 녹화가 끝날 때까지 <b>현재 브라우저 탭을 유지</b>해 주세요. 다른 탭으로 전환하면 절전 기능으로 프레임이 지연될 수 있습니다.<span class="touch-only"><br>모바일에서는 녹화 중 화면이 꺼지지 않도록 유지하거나, <b>단독 HTML · 표지 PNG</b>로 즉시 저장할 수 있습니다.</span></div>
      <div id="vid-tab-warn" class="warning" hidden><span>⚠ 녹화 중 탭 전환이 감지되었습니다. 부드러운 출력을 위해 이 탭을 유지해 주세요.</span></div>
      <div class="inline">
        <label class="field">해상도<select id="vid-quality"><option value="720p">HD 720p (빠름 · 권장)</option><option value="1080p">Full HD 1080p (고화질)</option></select></label>
@@ -892,8 +959,25 @@
        <button id="vid-start" class="primary full large">${Y.icon('video',16)} 동영상 녹화 시작 (${p.duration}초 소요)</button>
        <button id="vid-cancel" class="danger full" hidden>녹화 취소</button>
      </div>
+     `:`
+     <div id="vid-unsupported-fallback" class="vid-fallback-card">
+       <div class="warning"><span>⚠ 현재 브라우저(일부 인앱·모바일 브라우저)는 브라우저 내 MP4/WebM 직접 녹화를 지원하지 않습니다.</span></div>
+       <p class="hint">아래 형식으로 지금 바로 저장하거나, Safari·Chrome 최신 버전 및 데스크톱 브라우저에서 MP4/WebM 녹화를 이용할 수 있습니다.</p>
+       <div class="actions" style="margin-top:12px">
+         <button type="button" id="vid-fb-html" class="primary" style="flex:1">↓ 단독 HTML 영상</button>
+         <button type="button" id="vid-fb-png">${Y.icon('image',14)} 표지 PNG</button>
+         <button type="button" id="vid-fb-zip">↓ 영상 ZIP</button>
+       </div>
+     </div>
+     `}
    `);
    const dialog=$('#modal');
+   if(!canRecord){
+     $('#vid-fb-html').onclick=()=>{dialog.close();Y.exportAction('video.html');};
+     $('#vid-fb-png').onclick=()=>{dialog.close();downloadThumbnail();};
+     $('#vid-fb-zip').onclick=()=>{dialog.close();Y.exportAction('zip');};
+     return;
+   }
    dialog.addEventListener('close',()=>{
      controller?.abort();
      if(resultUrl){URL.revokeObjectURL(resultUrl);resultUrl='';}
@@ -997,7 +1081,7 @@
    else run();
  };
 
- Y.enterEditor=step=>{ui.step=step||1;ui.selected=null;ui.position=0;ui.tab='summary';ui.sceneTab='all';ui.pickingCallout=false;ui.player?.destroy();ui.player=null;};
+ Y.enterEditor=step=>{ui.step=step||1;ui.selected=null;ui.position=0;ui.tab='summary';ui.sceneTab='all';ui.pickingCallout=false;ui.previewCollapsed=false;ui.player?.destroy();ui.player=null;};
  Y.leaveEditor=()=>{ui.pickingCallout=false;Y.stopAudioPreview?.();if(Y.voiceRecorder?.isRecording())Y.voiceRecorder.stop();ui.player?.destroy();ui.player=null;window.speechSynthesis?.cancel();};
 
  window.addEventListener('paste',ev=>{

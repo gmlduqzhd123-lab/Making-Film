@@ -24,6 +24,8 @@
     return candidates.find(c => MediaRecorder.isTypeSupported?.(c.mime)) || { mime: '', ext: 'webm', label: 'WebM' };
   }
 
+  Y.canExportVideo = () => typeof MediaRecorder !== 'undefined' && typeof HTMLCanvasElement !== 'undefined' && typeof HTMLCanvasElement.prototype.captureStream === 'function';
+
   function dimensions(ratio, hd = '720p') {
     const high = hd === '1080p';
     if (ratio === '9:16') return high ? [1080, 1920] : [720, 1280];

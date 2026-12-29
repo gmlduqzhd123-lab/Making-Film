@@ -28,9 +28,9 @@
   .editor-header{align-items:stretch;flex-direction:column;gap:10px}
 }
 @media(max-width:767px){
-  .topbar{height:76px;padding:0 12px}
-  .brand{font-size:15px;gap:8px}
-  .brand img{width:30px}
+  .topbar{height:68px;padding:0 12px}
+  .brand{font-size:14px;gap:7px}
+  .brand img{width:28px;height:28px}
   .brand small{font-size:8px}
   .topbar nav a{display:none}
   .topbar nav{gap:4px}
@@ -40,25 +40,34 @@
   .hero-art{display:none}
   .hero .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .hero .actions #new-project{grid-column:1 / -1}
-  .hero .actions .large{padding:11px 10px;font-size:13px}
+  .hero .actions .large{padding:11px 10px;font-size:13px;min-height:44px}
   .steps-strip{display:grid;grid-template-columns:1fr 1fr;padding:14px;gap:8px 10px}
   .steps-strip span{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .steps-strip b{margin-right:6px}
   .card-grid{grid-template-columns:1fr}
   .sample-card .cover{height:130px}
-  .editor-shell{padding:14px 10px}
-  .editor-header{align-items:stretch;flex-direction:column;gap:10px}
+  .filter-chip{min-height:36px;padding:6px 12px}
+  input:not([type=checkbox]):not([type=range]):not([type=file]),select,textarea,.scene-fields textarea,.asset-card input{font-size:16px}
+  .inline-title-input{font-size:20px}
+  .editor-shell{padding:12px 10px calc(86px + env(safe-area-inset-bottom))}
+  .editor-header{align-items:stretch;flex-direction:column;gap:8px;margin-bottom:12px}
   .editor-layout{display:flex;flex-direction:column;gap:12px}
   .workspace{order:1;display:flex;flex-direction:column;width:100%}
   .editor-layout[data-mobile-pane="wizard"] .workspace,
   .editor-layout[data-mobile-pane="scene"] .workspace{position:sticky;top:6px;z-index:12}
   .preview-panel{margin-bottom:0!important}
   .editor-layout[data-mobile-pane="workspace"] .preview-panel{margin-bottom:12px!important}
+  .preview-head{padding:8px 12px 6px}
+  .preview-head span{display:none}
+  .mobile-only{display:inline-flex}
+  #mobile-preview-toggle{min-height:34px;padding:4px 10px;font-size:12px;border:1px solid var(--line);background:var(--surface-alt);color:var(--ink)}
   .studio-bezel{margin:0 8px 8px;padding:7px}
-  .stage-quickbar{padding:0 10px 8px}
-  .mobile-editor-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:5px;order:2}
-  .mobile-editor-tabs button{border:1px solid transparent;background:transparent;color:var(--muted);padding:7px 4px;font-size:12px;border-radius:8px;white-space:nowrap}
+  .stage-quickbar{display:none}
+  .mobile-quickbar{display:grid}
+  .mobile-editor-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgba(15,23,42,.1)}
+  .mobile-editor-tabs button{border:1px solid transparent;background:transparent;color:var(--muted);padding:8px 4px;min-height:42px;font-size:12px;font-weight:700;border-radius:10px;gap:5px;white-space:nowrap}
   .mobile-editor-tabs button.active{background:var(--primary);color:#fff}
+  #toasts{bottom:calc(74px + env(safe-area-inset-bottom))}
   .settings-panel{order:3;width:100%}
   .right-panel{order:4;width:100%}
   .editor-layout[data-mobile-pane="workspace"] .settings-panel,
@@ -67,23 +76,52 @@
   .editor-layout[data-mobile-pane="wizard"] .right-panel{display:none}
   .editor-layout[data-mobile-pane="scene"] .settings-panel,
   .editor-layout[data-mobile-pane="scene"] .workspace .panel:not(.preview-panel){display:none}
-  .settings-panel .panel-content{padding:16px}
+  .settings-panel .panel-content{padding:14px}
   .right-panel .scene-list{grid-template-columns:1fr}
+  .scene-subtabs button{min-height:38px}
+  .scene-fields .actions button,.scene-fields .actions .button{min-height:38px;min-width:38px}
+  .pos-grid{max-width:168px}
+  .pos-btn{min-height:38px;font-size:14px}
+  .dur-stepper{grid-template-columns:38px 1fr 38px}
+  .dur-stepper button{min-height:40px}
+  .scene-add-split button{min-height:38px}
   .result-actions{grid-template-columns:1fr 1fr}
+  .result-actions button{min-height:40px}
   .summary-tools{gap:6px}
-  .summary-tools button{font-size:11px;padding:6px 4px;gap:3px}
+  .summary-tools button{font-size:11px;padding:6px 4px;gap:3px;min-height:38px}
   .export-hub-grid{grid-template-columns:1fr}
   .metric-grid{grid-template-columns:repeat(2,1fr);gap:8px}
   .metric{padding:10px}
   .topbar .quiet{font-size:12px}
-  footer{flex-direction:column;gap:5px;padding:20px}
-  #focus-mode-toggle,#shortcut-help-btn{display:none}
-  .editor-header .actions{gap:4px;flex-wrap:nowrap}
-  .editor-header button{font-size:11.5px;padding:6px 7px}
+  footer{flex-direction:column;gap:5px;padding:20px 20px calc(24px + env(safe-area-inset-bottom))}
+  #focus-mode-toggle,#shortcut-help-btn,.mob-hide{display:none}
+  .editor-header .actions{gap:5px;flex-wrap:nowrap}
+  .editor-header button{font-size:12px;padding:6px 10px;min-height:38px;min-width:38px}
+  .editor-header #header-zip{flex:1}
   .timeline-scene{font-size:10px;padding:6px 4px;min-width:18px}
   .timeline-scene .tl-title{display:none}
   .player-wrap{padding:0}
   .section-head h2{font-size:22px}
   .sample-card{box-shadow:none}
   .dashboard-tools input[type="search"]{max-width:none;flex:1}
+  dialog{padding:20px 18px;border-radius:18px}
+  #close-modal{min-width:38px;min-height:38px}
+}
+@media(max-width:480px){
+  .studio-bezel{margin:0 6px 6px;padding:6px}
+  .studio-bezel .vp-controls{padding:6px 5px;margin-top:7px}
+  .studio-bezel .vp-scrub{margin:5px 0 1px}
+}
+@media(max-width:390px){
+  .topbar{padding:0 8px;gap:4px}
+  .brand{font-size:12.5px;gap:5px}
+  .brand img{width:24px;height:24px}
+  .topbar-utils{gap:3px}
+  .topbar nav .quiet{padding:0 5px;min-width:30px}
+  .topbar nav .topbar-util,.topbar nav .topbar-install{padding:0 6px;min-width:32px;font-size:11.5px;gap:3px}
+}
+@media(max-height:500px){
+  .editor-layout[data-mobile-pane="wizard"] .workspace,
+  .editor-layout[data-mobile-pane="scene"] .workspace,
+  .right-panel{position:static!important;max-height:none}
 }
