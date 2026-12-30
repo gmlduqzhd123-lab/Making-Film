@@ -61,6 +61,11 @@
   .preview-head span{display:none}
   .mobile-only{display:inline-flex}
   #mobile-preview-toggle{min-height:34px;padding:4px 10px;font-size:12px;border:1px solid var(--line);background:var(--surface-alt);color:var(--ink)}
+  .editor-shell .vp-stage[data-ratio="9:16"]{height:min(25vh,200px);width:auto;max-width:100%}
+  .editor-shell .vp-stage[data-ratio="9:16"] .vp-caption{font-size:clamp(10px,9.5cqw,20px)}
+  .editor-shell .vp-stage[data-ratio="9:16"] .vp-kicker,.editor-shell .vp-stage[data-ratio="9:16"] .vp-title,.editor-shell .vp-stage[data-ratio="9:16"] .vp-brand,.editor-shell .vp-stage[data-ratio="9:16"] .vp-scene-no{font-size:clamp(8px,6.2cqw,12px)}
+  .editor-shell .vp-stage[data-ratio="9:16"] .vp-subtitle{font-size:clamp(8px,6.5cqw,12px);padding:2px 5px}
+  .editor-shell .vp-stage[data-ratio="1:1"]{height:min(25vh,200px);width:auto;max-width:100%}
   .studio-bezel{margin:0 8px 8px;padding:7px}
   .stage-quickbar{display:none}
   .mobile-quickbar{display:grid}
@@ -124,4 +129,5 @@
   .editor-layout[data-mobile-pane="wizard"] .workspace,
   .editor-layout[data-mobile-pane="scene"] .workspace,
   .right-panel{position:static!important;max-height:none}
+  .editor-shell .vp-stage{height:min(52vh,220px);width:auto;max-width:100%}
 }

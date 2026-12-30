@@ -81,7 +81,7 @@
      imageId:p.images[i%p.images.length]?.id || '',
      layout:'overlay',imageFit:'contain',imagePos:'50% 50%',deviceFrame:'none',shade:65,
      animation:i%3===0?'slowZoom':i%3===1?'panLeft':'panRight',
-     transition:'crossfade',textAnimation:'fade',sfx:null,voice:null,callout:null
+     transition:'crossfade',textAnimation:'fade',sfx:null,voice:null,callout:null,masks:[]
    }));
    p.concept=`${p.title}의 ${p.features.filter(Boolean).slice(0,3).join(' · ')}을 중심으로, ${p.audience.join('·')}에게 전하는 ${p.mood} ${p.purpose} 영상.`;
    p.message=p.description || copy.main;p.cta=copy.cta;p.bgmStyle=Y.catalog.templates.find(t=>t.id===p.style)?.bgm || '가벼운 교육 콘텐츠 음악';
@@ -92,5 +92,5 @@
    if(!p.subtitleStyle)p.subtitleStyle={position:'bottom',size:'normal',theme:'box'};
    Y.retime(p);return p;
  };
- Y.scene = (overrides={}) => ({id:Y.id(),type:'feature',title:'새 장면',caption:'장면의 핵심 메시지를 입력하세요.',narration:'',duration:5,imageId:'',layout:'overlay',imageFit:'contain',imagePos:'50% 50%',deviceFrame:'none',shade:65,animation:'slowZoom',transition:'fade',textAnimation:'fade',sfx:null,voice:null,callout:null,...overrides});
+ Y.scene = (overrides={}) => ({id:Y.id(),type:'feature',title:'새 장면',caption:'장면의 핵심 메시지를 입력하세요.',narration:'',duration:5,imageId:'',layout:'overlay',imageFit:'contain',imagePos:'50% 50%',deviceFrame:'none',shade:65,animation:'slowZoom',transition:'fade',textAnimation:'fade',sfx:null,voice:null,callout:null,masks:[],...overrides});
 })();

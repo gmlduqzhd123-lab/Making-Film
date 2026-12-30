@@ -23,6 +23,10 @@
     if(typeof p.watermark!=='string')p.watermark='';
     if(typeof p.logoSrc!=='string')p.logoSrc='';
     if(!p.subtitleStyle||typeof p.subtitleStyle!=='object')p.subtitleStyle={position:'bottom',size:'normal',theme:'box'};
+    if(!Number.isFinite(Number(p.sfxVolume)))p.sfxVolume=65;
+    if(!Number.isFinite(Number(p.voiceVolume)))p.voiceVolume=100;
+    if(!p.customColors||typeof p.customColors!=='object')p.customColors={enabled:false,bg:'#162e62',accent:'#9ebeff'};
+    (p.scenes||[]).forEach(s=>{if(!Array.isArray(s.masks))s.masks=[];});
     return p;
   }
 
@@ -98,7 +102,8 @@
         style:current.style,fontStyle:current.fontStyle||'modern',ratio:current.ratio||'16:9',
         storyPreset:current.storyPreset||'standard',subtitleStyle:Y.clone(current.subtitleStyle||{position:'bottom',size:'normal',theme:'box'}),
         showEndingQr:current.showEndingQr!==false,showProgressBar:current.showProgressBar!==false,
-        watermark:current.watermark||'',logoSrc:current.logoSrc||''
+        watermark:current.watermark||'',logoSrc:current.logoSrc||'',
+        customColors:Y.clone(current.customColors||{enabled:false,bg:'#162e62',accent:'#9ebeff'})
       };
       try{localStorage.setItem(PRESET_KEY,JSON.stringify(preset));return true;}catch{return false;}
     },
@@ -126,7 +131,8 @@
           canvas.width=Math.max(1,Math.round(el.width*scale));
           canvas.height=Math.max(1,Math.round(el.height*scale));
           canvas.getContext('2d').drawImage(el,0,0,canvas.width,canvas.height);
-          const nextSrc=canvas.toDataURL('image/webp',quality);
+          let nextSrc=canvas.toDataURL('image/webp',quality);
+          if(!nextSrc.startsWith('data:image/webp'))nextSrc=canvas.toDataURL('image/jpeg',quality);
           updated.push(nextSrc.length<img.src.length?{...img,width:canvas.width,height:canvas.height,src:nextSrc}:img);
         }catch{updated.push(img);}
       }
@@ -141,9 +147,25 @@
       saveIndexAndMedia();
     },
     duplicate(id){const p=saved.find(p=>p.id===id);if(!p)return;const copy=Y.clone(p);copy.id=Y.id();copy.title+=' (복사)';this.open(copy);persist();},
+    importMany(list){
+      if(!Array.isArray(list)||!list.length)return 0;
+      let count=0;
+      const existingIds=new Set(saved.map(p=>p.id));
+      for(const raw of list){
+        const p=normalizeProject(Y.clone(raw));
+        if(existingIds.has(p.id))p.id=Y.id();
+        existingIds.add(p.id);
+        p.updatedAt=p.updatedAt||new Date().toISOString();
+        saved.unshift(p);
+        count++;
+      }
+      saveIndexAndMedia();
+      notify();
+      return count;
+    },
     fresh(){
       const preset=loadStylePreset()||{};
-      return normalizeProject({version:1,id:Y.id(),title:'',url:'',description:'',category:'체육',subject:'체육',grade:'전학년',usage:'도입',login:'직접 입력',classTime:'',participation:'',features:['','',''],images:[],scenes:[],duration:60,targetDuration:60,ratio:preset.ratio||'16:9',showEndingQr:preset.showEndingQr!==false,showProgressBar:preset.showProgressBar!==false,storyPreset:preset.storyPreset||'standard',fontStyle:preset.fontStyle||'modern',watermark:preset.watermark||'',logoSrc:preset.logoSrc||'',subtitleStyle:preset.subtitleStyle?Y.clone(preset.subtitleStyle):{position:'bottom',size:'normal',theme:'box'},style:preset.style||'Adventure',mood:'밝고 신나는',purpose:'서비스 소개',audience:['교사'],bgm:null,bgmVolume:35,bgmLoop:true,bgmFadeIn:2,bgmFadeOut:3});
+      return normalizeProject({version:1,id:Y.id(),title:'',url:'',description:'',category:'체육',subject:'체육',grade:'전학년',usage:'도입',login:'직접 입력',classTime:'',participation:'',features:['','',''],images:[],scenes:[],duration:60,targetDuration:60,ratio:preset.ratio||'16:9',showEndingQr:preset.showEndingQr!==false,showProgressBar:preset.showProgressBar!==false,storyPreset:preset.storyPreset||'standard',fontStyle:preset.fontStyle||'modern',watermark:preset.watermark||'',logoSrc:preset.logoSrc||'',customColors:preset.customColors?Y.clone(preset.customColors):{enabled:false,bg:'#162e62',accent:'#9ebeff'},subtitleStyle:preset.subtitleStyle?Y.clone(preset.subtitleStyle):{position:'bottom',size:'normal',theme:'box'},style:preset.style||'Adventure',mood:'밝고 신나는',purpose:'서비스 소개',audience:['교사'],bgm:null,bgmVolume:35,sfxVolume:65,voiceVolume:100,bgmLoop:true,bgmFadeIn:2,bgmFadeOut:3});
     }
   };
   window.addEventListener('pagehide',()=>{if(current&&dirty)persist();});

@@ -19,7 +19,7 @@ const fileURL = p => 'file:///' + p.replace(/\\/g, '/');
     const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
     assert.ok(html.includes('viewport-fit=cover'), 'index.html viewport meta must include viewport-fit=cover');
-    assert.ok(sw.includes("making-film-v3.3"), 'sw.js should bump CACHE_VERSION to making-film-v3.3');
+    assert.match(sw, /making-film-v3\.[3-9]/, 'sw.js should use cache version >= making-film-v3.3');
   });
 
   browser = await chromium.launch({ headless: true, channel: process.env.YVM_BROWSER_CHANNEL || 'chrome' });

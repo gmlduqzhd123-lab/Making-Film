@@ -12,11 +12,11 @@
    return cleaned||'my-video';
  };
  Y.runtimeScript=p=>`(${Y.playerRuntime.toString()})(document.getElementById('video'),${serial(Y.preparePlayable(p))},{autoplay:true,onAudioError:function(message){document.getElementById('audio-note').textContent=message;}});`;
- Y.exportHTML=(p,inline=true)=>`<!doctype html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${Y.esc(p.title)} · 소개영상</title>${inline?`<style>${Y.playerCSS}\n${Y.exportCSS}</style>`:'<link rel="stylesheet" href="style.css">'}</head><body><main><div id="video"></div><p id="audio-note">자동재생 소개영상 · 음악은 브라우저 정책에 따라 재생 버튼을 눌러야 들릴 수 있습니다.</p>${Y.safeURL(p.url)?`<a class="app-link" href="${Y.esc(Y.safeURL(p.url))}" target="_blank" rel="noopener noreferrer">${Y.esc(p.title)} 만나보기 ↗</a>`:''}</main>${inline?`<script>${Y.runtimeScript(p)}</script>`:'<script src="app.js"></script>'}</body></html>`;
- Y.exportCSS=`*{box-sizing:border-box}body{margin:0;background:#f7f8fc;color:#1e293b;font:14px/1.6 'Pretendard Variable','Pretendard','SUIT',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR','Malgun Gothic',sans-serif;word-break:keep-all}main{max-width:1100px;margin:6vh auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 20px 60px #162e6210}#audio-note{color:#64748b;font-size:12px}.app-link{display:inline-block;padding:10px 16px;border-radius:8px;background:#3867f4;color:white;text-decoration:none}button:focus-visible,a:focus-visible{outline:3px solid #23b5a9}@media(max-width:767px){main{margin:0;padding:12px;border-radius:0}}`;
+ Y.exportHTML=(p,inline=true)=>`<!doctype html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${Y.esc(p.title)} · 소개영상</title>${inline?`<style>${Y.playerCSS}\n${Y.exportCSS}</style>`:'<link rel="stylesheet" href="style.css">'}</head><body><main><div id="video"></div><p id="audio-note">자동재생 소개영상 · 음악은 브라우저 정책에 따라 재생 버튼을 눌러야 들릴 수 있습니다.</p>${Y.safeURL(p.url)?`<a class="app-link" href="${Y.esc(Y.safeURL(p.url))}" target="_blank" rel="noopener noreferrer">${Y.esc(p.title)} 만나보기 ↗</a>`:''}</main>${inline?`<script>${Y.runtimeScript(p)}</script>`:'<script src="app.js"></script>'}</body></html>`;
+ Y.exportCSS=`*{box-sizing:border-box}body{margin:0;background:#f7f8fc;color:#1e293b;font:14px/1.6 'Pretendard Variable','Pretendard','SUIT',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR','Malgun Gothic',sans-serif;word-break:keep-all}main{max-width:1100px;margin:6vh auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 20px 60px #162e6210}#audio-note{color:#64748b;font-size:12px}.app-link{display:inline-block;padding:10px 16px;border-radius:8px;background:#3867f4;color:white;text-decoration:none}button:focus-visible,a:focus-visible{outline:3px solid #23b5a9}@media(max-width:767px){main{margin:0;padding:12px 12px calc(18px + env(safe-area-inset-bottom));border-radius:0;min-height:100svh}.vp-stage[data-ratio="9:16"]{width:min(100%,42.75vh);max-width:420px}}`;
  Y.exportFiles=p=>({
    'project.json':JSON.stringify(p,null,2),'scenes.json':JSON.stringify(Y.scenesData(p),null,2),
-   'subtitles-ko.srt':Y.srt(p),'narration-ko.txt':Y.narration(p),'codex-prompt.txt':Y.codexPrompt(p),
+   'subtitles-ko.srt':Y.srt(p),'subtitles-ko.vtt':Y.vtt?Y.vtt(p):'WEBVTT\n\n','narration-ko.txt':Y.narration(p),'codex-prompt.txt':Y.codexPrompt(p),
    'ai-video-prompts.txt':p.scenes.map((s,i)=>Y.aiPrompt(p,s,i)).join('\n\n'),'video.html':Y.exportHTML(p)
  });
  Y.package=async p=>{
@@ -31,10 +31,11 @@
      if(scene.voice)scene.voice.src=assetPaths.get(scene.voice.src)||asset(scene.voice.src,`assets/audio/voice-${i+1}.${ext(scene.voice.src)}`);
    });
    const scenesData=Y.scenesData(project);scenesData.scenes.forEach((s,i)=>{s.image=project.images.find(img=>img.id===project.scenes[i].imageId)?.src||'';});
-   Object.assign(files,{'index.html':Y.exportHTML(project,false),'style.css':Y.playerCSS+'\n'+Y.exportCSS,'app.js':Y.runtimeScript(project),'data/scenes.json':JSON.stringify(scenesData,null,2),'project.json':JSON.stringify(p,null,2),'subtitles/subtitles-ko.srt':Y.srt(p),'scripts/narration-ko.txt':Y.narration(p),'scripts/codex-prompt.txt':Y.codexPrompt(p),'scripts/ai-video-prompts.txt':p.scenes.map((s,i)=>Y.aiPrompt(p,s,i)).join('\n\n'),'README.md':`# ${p.title} 소개영상\n\n압축을 풀고 index.html을 열면 자동재생 HTML 영상이 시작됩니다. 음악과 녹음 음성은 브라우저 정책에 따라 재생 버튼을 눌러야 할 수 있습니다. GitHub 저장소 루트에 파일과 폴더를 올리고 Settings > Pages에서 해당 브랜치를 선택하세요. 빌드, 서버, 계정, API Key가 필요하지 않습니다.\n\n이 결과물은 HTML 영상 패키지입니다(동영상 파일은 제작기의 동영상 내보내기 기능을 이용하세요). project.json은 원본 제작기에서 다시 불러올 수 있으며 이미지와 음원을 포함합니다. assets의 음악·이미지 사용 권한을 확인하세요.\n`});
+   Object.assign(files,{'index.html':Y.exportHTML(project,false),'style.css':Y.playerCSS+'\n'+Y.exportCSS,'app.js':Y.runtimeScript(project),'data/scenes.json':JSON.stringify(scenesData,null,2),'project.json':JSON.stringify(p,null,2),'subtitles/subtitles-ko.srt':Y.srt(p),'subtitles/subtitles-ko.vtt':Y.vtt?Y.vtt(p):'WEBVTT\n\n','scripts/narration-ko.txt':Y.narration(p),'scripts/codex-prompt.txt':Y.codexPrompt(p),'scripts/ai-video-prompts.txt':p.scenes.map((s,i)=>Y.aiPrompt(p,s,i)).join('\n\n'),'README.md':`# ${p.title} 소개영상\n\n압축을 풀고 index.html을 열면 자동재생 HTML 영상이 시작됩니다. 음악과 녹음 음성은 브라우저 정책에 따라 재생 버튼을 눌러야 할 수 있습니다. GitHub 저장소 루트에 파일과 폴더를 올리고 Settings > Pages에서 해당 브랜치를 선택하세요. 빌드, 서버, 계정, API Key가 필요하지 않습니다.\n\n이 결과물은 HTML 영상 패키지입니다(동영상 파일은 제작기의 동영상 내보내기 기능을 이용하세요). project.json은 원본 제작기에서 다시 불러올 수 있으며 이미지와 음원을 포함합니다. assets의 음악·이미지 사용 권한을 확인하세요.\n`});
    return Y.zip(files);
  };
  const MAX_IMPORT_BYTES=80*1024*1024;
+ const HEX_RE=/^#[0-9a-fA-F]{6}$/;
  Y.validateProject=input=>{
    if(!input||input.version!==1||!Array.isArray(input.scenes)||!Array.isArray(input.images))throw new Error('지원하는 v1 project.json 파일이 아닙니다.');
    if(input.scenes.length>100 || input.images.length>100)throw new Error('장면과 이미지는 각각 최대 100개까지 불러올 수 있습니다.');
@@ -47,6 +48,8 @@
    p.showEndingQr=p.showEndingQr!==false;
    p.showProgressBar=p.showProgressBar!==false;
    p.watermark=typeof p.watermark==='string'?p.watermark.slice(0,60):'';
+   const cc=p.customColors&&typeof p.customColors==='object'?p.customColors:{};
+   p.customColors={enabled:!!cc.enabled,bg:HEX_RE.test(cc.bg||'')?cc.bg:'#162e62',accent:HEX_RE.test(cc.accent||'')?cc.accent:'#9ebeff'};
    const st=p.subtitleStyle&&typeof p.subtitleStyle==='object'?p.subtitleStyle:{};
    p.subtitleStyle={position:st.position==='top'?'top':'bottom',size:st.size==='large'?'large':'normal',theme:st.theme==='outline'?'outline':'box'};
    for(const field of ['title','url','description','category','subject','grade','usage','login','classTime','participation','style','mood','purpose'])if(typeof p[field]!=='string')throw new Error(`${field} 형식이 올바르지 않습니다.`);
@@ -76,8 +79,17 @@
          label:String(s.callout.label||'').slice(0,40)
        };
      }else{s.callout=null;}
+     s.masks=Array.isArray(s.masks)?s.masks.filter(m=>m&&typeof m==='object'&&Number.isFinite(Number(m.w))&&Number(m.w)>0).slice(0,8).map(m=>({
+       x:Math.max(0,Math.min(95,Number(m.x)||0)),
+       y:Math.max(0,Math.min(95,Number(m.y)||0)),
+       w:Math.max(3,Math.min(100,Number(m.w)||20)),
+       h:Math.max(3,Math.min(100,Number(m.h)||10))
+     })):[];
    });
-   p.bgmVolume=Math.min(100,Math.max(0,Number(p.bgmVolume)||0));p.bgmFadeIn=Math.min(30,Math.max(0,Number(p.bgmFadeIn)||0));p.bgmFadeOut=Math.min(30,Math.max(0,Number(p.bgmFadeOut)||0));
+   p.bgmVolume=Math.min(100,Math.max(0,Number(p.bgmVolume)||0));
+   p.sfxVolume=Number.isFinite(Number(p.sfxVolume))?Math.min(100,Math.max(0,Number(p.sfxVolume))):65;
+   p.voiceVolume=Number.isFinite(Number(p.voiceVolume))?Math.min(150,Math.max(0,Number(p.voiceVolume))):100;
+   p.bgmFadeIn=Math.min(30,Math.max(0,Number(p.bgmFadeIn)||0));p.bgmFadeOut=Math.min(30,Math.max(0,Number(p.bgmFadeOut)||0));
    delete p.endingQrSvg;
    Y.retime(p);return p;
  };

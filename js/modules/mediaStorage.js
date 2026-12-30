@@ -109,6 +109,7 @@
         return IDB_PREFIX + key;
       };
       (p.images || []).forEach(img => { img.src = stash(`img:${p.id}:${img.id}`, img.src); });
+      if (p.logoSrc) p.logoSrc = stash(`logo:${p.id}`, p.logoSrc);
       if (p.bgm?.src) p.bgm.src = stash(`bgm:${p.id}`, p.bgm.src);
       (p.scenes || []).forEach(s => {
         if (s.sfx?.src) s.sfx.src = stash(`sfx:${p.id}:${s.id}`, s.sfx.src);
@@ -130,6 +131,7 @@
       return src;
     };
     (p.images || []).forEach(img => { img.src = resolve(img.src); });
+    if (p.logoSrc) p.logoSrc = resolve(p.logoSrc);
     if (p.bgm?.src) p.bgm.src = resolve(p.bgm.src);
     (p.scenes || []).forEach(s => {
       if (s.sfx?.src) s.sfx.src = resolve(s.sfx.src);

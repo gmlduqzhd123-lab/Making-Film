@@ -219,21 +219,25 @@
     if (previewAudio) { previewAudio.pause(); previewAudio = null; }
   };
 
-  Y.previewSfxPreset = id => {
+  Y.setAudioPreviewVolume = pct => {
+    if (previewAudio) previewAudio.volume = Math.max(0, Math.min(1, (Number(pct) || 0) / 100));
+  };
+
+  Y.previewSfxPreset = (id, pct = 65) => {
     const sfx = Y.buildSfxPreset(id);
     if (!sfx) return;
     Y.stopAudioPreview();
     previewAudio = new Audio(sfx.src);
-    previewAudio.volume = 0.55;
+    previewAudio.volume = Math.max(0, Math.min(1, (Number(pct) || 65) / 100));
     previewAudio.play().catch(() => Y.toast('효과음을 재생할 수 없습니다. 브라우저 소리 설정을 확인하세요.'));
   };
 
-  Y.previewBgmPreset = id => {
+  Y.previewBgmPreset = (id, pct = 42) => {
     const bgm = Y.buildBgmPreset(id);
     if (!bgm) return;
     Y.stopAudioPreview();
     previewAudio = new Audio(bgm.src);
-    previewAudio.volume = 0.42;
+    previewAudio.volume = Math.max(0, Math.min(1, (Number(pct) || 42) / 100));
     previewAudio.loop = true;
     previewAudio.play().catch(() => Y.toast('배경음악을 재생할 수 없습니다. 브라우저 소리 설정을 확인하세요.'));
   };

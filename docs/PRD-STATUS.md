@@ -1,8 +1,21 @@
-# PRD 대비 구현 상태 — v3.2
+# PRD 대비 구현 상태 — v3.3
 
-기준: 사용자 제공 PRD v1.0 및 후속 v2.0~v3.2 개선 로드맵. 갱신일: 2026-12-29.
+기준: 사용자 제공 PRD v1.0 및 후속 v2.0~v3.3 개선 로드맵. 갱신일: 2026-12-30.
 
-MVP 필수 입·출력 흐름, v1.1 PRD 자동 분석, v2.0~v2.1 로컬 미디어·오디오, v3.0 디자인·타이포그래피·제작 기능, v3.1 스튜디오 UI/UX, 그리고 v3.2 모바일·터치 전면 최적화까지 **무서버 · 무빌드 · 무API Key 정적 웹앱** 제약 안에서 구현·검증했습니다.
+MVP 필수 입·출력 흐름, v1.1 PRD 자동 분석, v2.0~v2.1 로컬 미디어·오디오, v3.0 디자인·타이포그래피·제작 기능, v3.1 스튜디오 UI/UX, v3.2 모바일·터치 전면 최적화, 그리고 v3.3 교실 스튜디오·출력 일치성·신뢰성 강화까지 **무서버 · 무빌드 · 무API Key 정적 웹앱** 제약 안에서 구현·검증했습니다.
+
+## v3.3 추가 완료 기능 (스튜디오 기능 · 출력 일치성 · 신뢰성 10종)
+
+- [x] **독립 `video.html` / ZIP 모바일 `9:16` 풀사이즈 재생 수정:** 에디터 전용 `200px`/가로 `220px` 높이 캡을 `css/responsive.css`의 `.editor-shell` 하위로 한정하고, `Y.exportHTML`/`Y.exportCSS`에 `viewport-fit=cover`·Safe Area·컨테이너 쿼리 안전 너비(`width: min(100%, 42.75vh)`)를 적용해 완성된 `9:16` 쇼츠가 스마트폰에서 풀사이즈(`76vh`)로 재생되도록 수정(전체화면 스테이지 너비도 함께 보완)
+- [x] **미리보기 ↔ 동영상/썸네일 Canvas 100% 일치화 & 중복 선언 제거:** `videoExporter.js`에서 `browser` 목업 주소창 호스트 URL, `Game` 테마 사선 네온 빔 배경, `playful` 글꼴 둥근 키커 캡슐을 동일하게 렌더링하고 `Y.canExportVideo` 중복 선언 제거
+- [x] **저장소(`logoSrc`) · 모바일 파일 호환 · PWA 선캐시 보강:** `mediaStorage.js`의 `logoSrc` IndexedDB 분산 저장·복원, `app.js`의 `idb://` 선하이드레이션 카드 썸네일 가드, `imageManager.js`의 빈 MIME/확장자 허용·WebP→JPEG 폴백·`.m4a`/`.webm` 오디오 지원, `sw.js` `v3.4` `icon-maskable-512.png` 선캐시 반영
+- [x] **교실 개인정보 가림(블러·모자이크) 박스 (`scene.masks[]`, 장면당 최대 8개):** 미리보기 드래그 지정(`#mask-pick`)·빠른 추가(`#mask-add`)·개별/전체 삭제, 편집기·HTML CSS `backdrop-filter: blur(12px)`, 동영상·표지 PNG Canvas 축소/확대 픽셀 모자이크 렌더링 및 `validateProject` 검증
+- [x] **연속 음성 녹음 스튜디오 (프롬프터 모달 `#voice-studio-btn`):** 장면 필 내비게이션, 대형 편집 가능 프롬프터 대본, 실시간 VU 미터, 녹음/업로드/재생/삭제, 완료 시 자동 다음 장면 이동(`#vs-auto-next`), 전체 장면 길이 1클릭 일괄 맞춤(`#vs-fit-all`)
+- [x] **3채널 독립 오디오 믹서 (BGM · 효과음 · 목소리 최대 150% 증폭):** STEP 5 독립 슬라이더(`#bgm-volume`/`#sfx-volume`/`#voice-volume`), BGM 미리듣기 실시간 볼륨 반영, Web Audio `GainNode` 기반 목소리 100%~150% 증폭 및 독립 효과음 볼륨(편집기·HTML·동영상 일괄 적용)
+- [x] **WebVTT (`.vtt`) 자막 내보내기 & 유튜브 챕터 타임스탬프 복사:** `Y.vtt(p)`·`Y.youtubeChapters(p)` 구현, `subtitles-ko.vtt` 단독/허브/ZIP(`subtitles/subtitles-ko.vtt`) 출력 및 `#copy-yt-chapters`/`#narration-yt-chapters`/`#hub-yt` 원클릭 복사
+- [x] **우리 학교·웹앱 맞춤 브랜드 색상 (`p.customColors`):** STEP 4 토글(`#custom-color-toggle`) + 배경/강조 `<input type="color">` 피커, 상대 휘도(`hexLum`) 기반 어두운/밝은 글자색 자동 대비(편집기·HTML·ZIP·동영상·표지 PNG·기본 프리셋 일괄 반영)
+- [x] **대본 일괄 편집 찾기·바꾸기 & 대시보드 전체 백업·복원:** 대본 모달 내 `#batch-find`/`#batch-replace`/`#batch-replace-all`, 홈 대시보드 `#backup-all-projects`/`#restore-all-projects` 및 `Y.store.importMany()`
+- [x] **동적 모바일 `<meta name="theme-color">` 동기화 & `prefers-reduced-motion` 접근성:** 다크/라이트 테마 전환 시 주소창 색상(`#0b1220`/`#3867f4`) 실시간 동기화, `accessibility.css` 및 `Y.playerCSS` 모션 감소 미디어 쿼리 적용
 
 ## v3.2 추가 완료 기능 (모바일·터치 UX 8종)
 

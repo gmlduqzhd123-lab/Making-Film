@@ -97,6 +97,11 @@
     ctx.drawImage(img, boxX + (boxW - dw) * px, boxY + (boxH - dh) * py, dw, dh);
   }
 
+  function hexLum(hex) {
+    const m = String(hex || '').match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+    return m ? 0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16) : 0;
+  }
+
   function drawThemeBackdrop(ctx, W, H, style, bg, accent) {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
@@ -113,6 +118,13 @@
       for (let x = step; x < W; x += step) {
         for (let y = step; y < H; y += step) ctx.fillRect(x, y, 2, 2);
       }
+    } else if (style === 'Game') {
+      const beam = ctx.createLinearGradient(0, 0, W, H);
+      beam.addColorStop(0.35, 'transparent');
+      beam.addColorStop(0.5, 'rgba(175,244,106,0.16)');
+      beam.addColorStop(0.65, 'transparent');
+      ctx.fillStyle = beam;
+      ctx.fillRect(0, 0, W, H);
     } else if (style === 'Cinematic') {
       const vig = ctx.createRadialGradient(W / 2, H / 2, W * 0.25, W / 2, H / 2, W * 0.72);
       vig.addColorStop(0, 'transparent');
@@ -141,7 +153,11 @@
   }
 
   function renderSceneFrame(ctx, W, H, project, scene, sceneIndex, local, imgMap, qrImg, logoImg, showSubs, elapsedTotal = 0) {
-    const [bg, accent, defaultText] = THEMES[project.style] || THEMES['Modern Education'];
+    const baseTheme = THEMES[project.style] || THEMES['Modern Education'];
+    const cc = project.customColors?.enabled ? project.customColors : null;
+    const bg = cc?.bg || baseTheme[0];
+    const accent = cc?.accent || baseTheme[1];
+    const defaultText = cc ? (hexLum(bg) > 175 ? '#1e293b' : '#ffffff') : baseTheme[2];
     const layout = scene.layout || 'overlay';
     const dFrame = scene.deviceFrame || 'none';
     const img = layout !== 'typo' ? imgMap.get(scene.imageId) : null;
@@ -152,6 +168,7 @@
     const isPortrait = H > W;
     const fontFamily = Y.fontFamilyOf ? Y.fontFamilyOf(project.fontStyle || 'modern') : "Arial,'Malgun Gothic',sans-serif";
     const subStyle = project.subtitleStyle || { position: 'bottom', size: 'normal', theme: 'box' };
+    const hostText = (() => { try { return project.url ? new URL(project.url).host : ''; } catch { return ''; } })() || 'yeopssam-app';
 
     ctx.save();
     drawThemeBackdrop(ctx, W, H, project.style || 'Modern Education', bg, accent);
@@ -181,9 +198,19 @@
           ctx.arc(bx + barH * 0.55 + i * barH * 0.5, by + barH / 2, barH * 0.16, 0, Math.PI * 2);
           ctx.fill();
         });
+        const pillX = bx + barH * 2.1, pillW = Math.min(bw * 0.52, bw - barH * 2.6);
         ctx.fillStyle = 'rgba(255,255,255,0.12)';
-        roundRectPath(ctx, bx + barH * 2.1, by + barH * 0.22, Math.min(bw * 0.52, bw - barH * 2.6), barH * 0.56, barH * 0.28);
+        roundRectPath(ctx, pillX, by + barH * 0.22, pillW, barH * 0.56, barH * 0.28);
         ctx.fill();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = `500 ${Math.max(10, Math.round(barH * 0.42))}px ${fontFamily}`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.save();
+        roundRectPath(ctx, pillX + barH * 0.2, by + barH * 0.22, Math.max(8, pillW - barH * 0.4), barH * 0.56, 2);
+        ctx.clip();
+        ctx.fillText(hostText, pillX + barH * 0.26, by + barH * 0.52);
+        ctx.restore();
         ctx.restore();
         imgY += barH; imgH -= barH;
         radius = 0;
@@ -241,6 +268,31 @@
       }
       ctx.fillStyle = sg;
       ctx.fillRect(0, 0, W, H);
+    }
+
+    // Student privacy mosaic / blur masks
+    if (Array.isArray(scene.masks) && scene.masks.length) {
+      for (const m of scene.masks) {
+        if (!m || !(Number(m.w) > 0) || !(Number(m.h) > 0)) continue;
+        const mx = Math.round(Math.max(0, Math.min(95, Number(m.x) || 0)) / 100 * W);
+        const my = Math.round(Math.max(0, Math.min(95, Number(m.y) || 0)) / 100 * H);
+        const mw = Math.max(12, Math.round(Math.min(100, Number(m.w) || 20) / 100 * W));
+        const mh = Math.max(12, Math.round(Math.min(100, Number(m.h) || 10) / 100 * H));
+        const pix = Math.max(6, Math.round(unit * 0.016));
+        const sw = Math.max(2, Math.round(mw / pix)), sh = Math.max(2, Math.round(mh / pix));
+        const tmp = document.createElement('canvas');
+        tmp.width = sw; tmp.height = sh;
+        tmp.getContext('2d').drawImage(ctx.canvas, mx, my, mw, mh, 0, 0, sw, sh);
+        ctx.save();
+        roundRectPath(ctx, mx, my, mw, mh, 8);
+        ctx.clip();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(tmp, 0, 0, sw, sh, mx, my, mw, mh);
+        ctx.imageSmoothingEnabled = true;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+        ctx.fillRect(mx, my, mw, mh);
+        ctx.restore();
+      }
     }
 
     const textColor = (hasImg && layout !== 'split') ? '#ffffff' : defaultText;
@@ -304,10 +356,20 @@
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.fillStyle = kickerColor;
     ctx.font = `700 ${kickerSize}px ${fontFamily}`;
     const kickerText = scene.type === 'cta' ? '지금 시작해 보세요' : `${project.style} / ${scene.title}`;
-    ctx.fillText(kickerText, 0, 0);
+    if (project.fontStyle === 'playful') {
+      const kw = Math.min(copyMaxW, ctx.measureText(kickerText).width + kickerSize * 1.1);
+      const kh = kickerSize * 1.45;
+      roundRectPath(ctx, 0, -kickerSize * 0.2, kw, kh, kh / 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.14)';
+      ctx.fill();
+      ctx.fillStyle = kickerColor;
+      ctx.fillText(kickerText, kickerSize * 0.55, 0);
+    } else {
+      ctx.fillStyle = kickerColor;
+      ctx.fillText(kickerText, 0, 0);
+    }
 
     ctx.fillStyle = textColor;
     ctx.font = `${capWeight} ${captionSize}px ${fontFamily}`;
@@ -447,8 +509,6 @@
     }
   }
 
-  Y.canExportVideo = () => typeof HTMLCanvasElement !== 'undefined' && typeof MediaRecorder !== 'undefined' && typeof HTMLCanvasElement.prototype.captureStream === 'function';
-
   // High-res 1280x720 (or matching aspect ratio) cover thumbnail PNG exporter
   Y.exportThumbnailPNG = async (project, sceneIndex = 0, showSubtitles = false) => {
     if (!project.scenes.length) throw new Error('먼저 영상 구성을 만들어 주세요.');
@@ -515,6 +575,8 @@
         dest = audioCtx.createMediaStreamDestination();
         const now = audioCtx.currentTime + 0.08;
 
+        const voiceVol = Math.max(0, Math.min(1.5, (project.voiceVolume ?? 100) / 100));
+        const sfxVol = Math.max(0, Math.min(1, (project.sfxVolume ?? 65) / 100));
         const voiceWindows = [];
         for (const s of project.scenes) {
           if (s.voice?.src) {
@@ -524,7 +586,7 @@
               const src = audioCtx.createBufferSource();
               src.buffer = buf;
               const gain = audioCtx.createGain();
-              gain.gain.value = 1;
+              gain.gain.value = voiceVol;
               src.connect(gain); gain.connect(dest);
               src.start(now + s.start, 0, dur);
               scheduledSources.push(src);
@@ -537,7 +599,7 @@
               const src = audioCtx.createBufferSource();
               src.buffer = buf;
               const gain = audioCtx.createGain();
-              gain.gain.value = Math.max(0.25, Math.min(1, (project.bgmVolume ?? 50) / 100));
+              gain.gain.value = sfxVol;
               src.connect(gain); gain.connect(dest);
               src.start(now + s.start);
               scheduledSources.push(src);
