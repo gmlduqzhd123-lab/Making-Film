@@ -4,11 +4,11 @@
 
 HTML / CSS / Vanilla JavaScript만 사용합니다. 빌드, npm 설치, 계정, API Key가 필요하지 않습니다. 서버·DB·Vercel·Supabase·Firebase와 외부 CDN 라이브러리는 사용하지 않습니다.
 
-**v3.3 주요 기능:**
-- **교실 개인정보 가림(블러·모자이크) & 연속 음성 녹음 프롬프터:** 스크린샷 속 학생 이름·학번·계정을 미리보기 드래그로 최대 8개까지 가릴 수 있고(편집기 블러 + 동영상·표지 PNG 진짜 픽셀 모자이크), 전용 **연속 음성 녹음 스튜디오(프롬프터)** 모달에서 대본을 보며 장면별로 끊김 없이 녹음·자동 다음 장면 이동·전체 장면 길이 일괄 맞춤을 수행합니다.
-- **3채널 독립 오디오 믹서 & WebVTT 자막 · 유튜브 챕터 복사:** BGM(0~100%)·효과음(0~100%)·목소리(0~150% Web Audio 게인 증폭)를 독립 조절하고, **WebVTT(`.vtt`) 자막** 다운로드/ZIP 포함과 **유튜브 챕터 타임스탬프** 원클릭 복사, 대본 일괄 편집 모달 내 **찾기·바꾸기**, STEP 4 **학교·웹앱 맞춤 색상 직접 지정**(배경 밝기별 자동 글자색 대비)을 지원합니다.
-- **전체 프로젝트 백업·복원 & 독립 `9:16` 모바일 풀사이즈 재생 · 신뢰성 보강:** 홈 대시보드에서 모든 프로젝트를 한 번에 백업·복원하고, 내보낸 독립 `video.html` `9:16` 세로 영상을 스마트폰에서 풀사이즈(`76vh`)로 감상할 수 있습니다. `logoSrc` IndexedDB 분산 저장, iOS/모바일 `.m4a`·`.webm`·WebP→JPEG 호환 폴백, 동적 모바일 `<meta name="theme-color">`, `prefers-reduced-motion` 접근성, `sw.js` `v3.4` maskable 아이콘 선캐시를 지원합니다.
-- **모바일·터치 최적화 에디터 & 스튜디오 캔버스:** 하단 고정 3탭 내비게이션(`설정`·`타임라인`·`장면 편집` + Safe Area), 미리보기 접기/펼치기, 4버튼 모바일 퀵바, `±0.5초` 길이 스텝 버튼, `MediaRecorder` 미지원 브라우저 대체 내보내기 카드, 스튜디오 베젤·빠른 연출 칩 바, 오프라인 한글 글꼴 5종, 디바이스 목업 4종, 8종 테마 배경, 0KB 내장 BGM 5종·효과음 7종, PRD 자동 분석, 다크모드, 완전 오프라인 PWA를 지원합니다.
+**v3.4 주요 기능:**
+- **동영상 A/V 싱크 정밀화 & 단일 장면 테스트 녹화:** 모든 음성·효과음·BGM을 사전 디코딩한 직후 녹화를 시작해 오디오–영상 싱크 밀림을 없애고, 모자이크 캔버스 재사용·`Minimal` 격자선 일치를 반영했습니다. 녹화 모달에서 출력 코덱(`MP4`/`WebM`)·예상 용량 배지와 **현재 장면만 테스트 녹화**를 제공합니다.
+- **교실 개인정보 가림(블러·모자이크) 전면 강화 & 콘티 인쇄 보호:** 미리보기 드래그·빠른 추가에 더해 **위치/크기 미세 조정 슬라이더**, **같은 이미지 장면 일괄 복사**, 그리고 **콘티 인쇄·PDF 출력 시 가림·강조 오버레이**까지 지원해 공유 문서에서도 학생 개인정보를 안전하게 보호합니다.
+- **연속 음성 녹음 프롬프터 · SRT/VTT 역방향 가져오기 · 맞춤 색상 팔레트 6종:** 단일 채널 음성 미리듣기(150% 증폭 반영)·정지, 외부 `.srt`/`.vtt` 자막 불러오기(전체 내레이션 탭 & 대본 일괄 편집 모달), STEP 4 **학교 추천 색상 팔레트 6종 + WCAG 가독성 대비 배지**, STEP 3 **미사용 이미지 일괄 정리**와 SVG 로고 정화/용량 검사(2MB)를 지원합니다.
+- **대용량 저장 안정화 · 홈 JSON 드래그앤드롭 · 완전 오프라인 모바일 스튜디오:** `Y.store.ready()` 하이드레이션 보호·플레이어 단일 `AudioContext` 재사용, 홈 화면 `.json` 드래그앤드롭 자동 열기/복원·프로젝트 미디어 요약 배지, 3채널 믹서, WebVTT·유튜브 챕터, 독립 `9:16` 모바일 풀사이즈 재생, 하단 고정 모바일 3탭, `sw.js` `v3.5`를 지원합니다.
 
 ## 바로 실행하기
 
@@ -87,31 +87,31 @@ ZIP은 클라이언트에서 작성하는 UTF-8 ZIP STORE 형식(CRC32 포함)�
 
 대상 저장소: [gmlduqzhd123-lab/Making-Film](https://github.com/gmlduqzhd123-lab/Making-Film) · 공개 URL: [엽쌤스쿨 영상제작기](https://gmlduqzhd123-lab.github.io/Making-Film/)
 
-`main` 브랜치 루트에서 GitHub Pages로 자동 배포됩니다. 앱과 출력 영상은 상대 경로와 해시 라우팅을 사용하며 `.nojekyll`과 완전 오프라인 PWA 서비스 워커(`sw.js` v3.4)를 포함합니다. [GitHub 자동 반영 안내](docs/GITHUB-WORKFLOW.md).
+`main` 브랜치 루트에서 GitHub Pages로 자동 배포됩니다. 앱과 출력 영상은 상대 경로와 해시 라우팅을 사용하며 `.nojekyll`과 완전 오프라인 PWA 서비스 워커(`sw.js` v3.5)를 포함합니다. [GitHub 자동 반영 안내](docs/GITHUB-WORKFLOW.md).
 
 ## 파일 구조와 유지보수
 
 ```text
 index.html
-sw.js                         # PWA 오프라인 전체 에셋 선캐시 (making-film-v3.4, maskable 아이콘 포함)
-css/                          # 라이트·다크 테마 토큰, 스튜디오 베젤, 하단 고정 모바일 3탭·Safe Area, 인쇄, 모션 감소 접근성
-js/app.js                     # 홈, 샘플 미니 프리뷰·필터, 전체 프로젝트 백업·복원, 동적 theme-color, 온보딩, ? 단축키, 라우팅
-js/store/projectStore.js      # 프로젝트 상태, 기본 스타일·맞춤 색상·3채널 볼륨, 전체 백업 복원, 이탈 보호, LocalStorage+IndexedDB
+sw.js                         # PWA 오프라인 전체 에셋 선캐시 (making-film-v3.5, maskable 아이콘 포함)
+css/                          # 라이트·다크 테마 토큰, 스튜디오 베젤, 하단 고정 모바일 3탭·Safe Area, 인쇄 모자이크, 접근성
+js/app.js                     # 홈, 샘플 미니 프리뷰·필터, 전체 백업·복원, JSON 드래그앤드롭, 동적 theme-color, 라우팅
+js/store/projectStore.js      # 프로젝트 상태, Y.store.ready() 하이드레이션 보호, 기본 스타일·맞춤 색상·3채널 볼륨, LocalStorage+IndexedDB
 js/modules/icons.js           # 인라인 SVG 아이콘 시스템, 5종 오프라인 한글 글꼴 프리셋, 4종 디바이스 목업 정의
 js/modules/mediaStorage.js    # 대용량 미디어(이미지·로고·BGM·효과음·음성) IndexedDB 분산 저장·복원
 js/modules/qrGenerator.js     # 순수 JS ISO/IEC 18004 오프라인 QR 인코더 (V1–V14, 최대 458B)
-js/modules/soundBank.js       # 무용량 5종 루프 BGM + 7종 교육용 PCM WAV 효과음 합성, 실시간 미리듣기 볼륨 연동
+js/modules/soundBank.js       # 무용량 5종 루프 BGM + 7종 교육용 PCM WAV 효과음, 단일 채널 음성 미리듣기(150% 증폭)
 js/modules/voiceRecorder.js   # 장면별 마이크 녹음 및 음성 파일 업로드
-js/modules/videoExporter.js   # Canvas 2D(모자이크·맞춤 색상·브라우저 URL·Game 네온·playful 캡슐) + 3채널 Web Audio 믹서 + 표지 PNG
-js/modules/                   # 콘티(5/7/9/12 프리셋), 이미지(WebP→JPEG 폴백·m4a), PRD 추출, SRT/VTT/유튜브 챕터, ZIP·출력
-js/ui/editor.js               # 5단계 위저드, 프라이버시 마스크, 연속 녹음 프롬프터, 대본 찾기·바꾸기, 3채널 믹서, 완료/대체 내보내기 카드
+js/modules/videoExporter.js   # Canvas 2D(사전 오디오 디코딩 A/V 싱크·단일 장면 테스트 렌더·모자이크 캔버스 재사용·Minimal 격자선) & 표지 PNG
+js/modules/                   # 콘티(5/7/9/12 프리셋), 이미지, PRD 추출, SRT/VTT 내보내기·역방향 파서·유튜브 챕터, ZIP·출력
+js/ui/editor.js               # 5단계 위저드, 가림 미세 조정·복사, 콘티 인쇄 모자이크, 색상 팔레트·WCAG 대비, 연속 녹음 프롬프터, 미사용 이미지 정리
 js/ui/prdImport.js            # PRD 입력, 추출 확인, 초안 생성
-js/ui/player.js               # 편집기·단독 HTML·ZIP 공유 플레이어(블러 마스크·맞춤 색상·150% 음성 증폭·풀사이즈 9:16 지원)
+js/ui/player.js               # 편집기·단독 HTML·ZIP 공유 플레이어(단일 AudioContext 재사용·블러 마스크·맞춤 색상·풀사이즈 9:16)
 data/                         # JSON 사전 + file:// 호환 오프라인 catalog.js
 sample-projects/              # 6개 독립 JSON 샘플
 assets/                       # 로고, PWA 아이콘(192/512/maskable-512)과 자체 제작 예시 화면
 tools/sync-catalog.cjs        # 선택적 유지보수 도구
-tests/                        # prd-parser, prd-e2e, e2e, v2-features, v2.1-polish, v3-design, v3.1-ux, v3.2-mobile, v3.3-studio
+tests/                        # prd-parser, prd-e2e, e2e, v2-features, v2.1-polish, v3-design, v3.1-ux, v3.2-mobile, v3.3-studio, v3.4-quality
 docs/                         # 사용 안내, PRD 대비표, 검증 기록, 최신 스크린샷
 ```
 
@@ -129,6 +129,7 @@ node tests/v3-design.cjs
 node tests/v3.1-ux.cjs
 node tests/v3.2-mobile.cjs
 node tests/v3.3-studio.cjs
+node tests/v3.4-quality.cjs
 ```
 
 자세한 문서는 [간단 사용 안내](docs/USER-GUIDE.md), [PRD 구현 상태](docs/PRD-STATUS.md), [검증 기록](docs/TEST-REPORT.md)을 참고하세요.

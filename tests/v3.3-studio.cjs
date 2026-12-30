@@ -20,7 +20,7 @@ const fileURL = p => 'file:///' + p.replace(/\\/g, '/');
     const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
     const ve = fs.readFileSync(path.join(root, 'js/modules/videoExporter.js'), 'utf8');
     const a11y = fs.readFileSync(path.join(root, 'css/accessibility.css'), 'utf8');
-    assert.ok(sw.includes('making-film-v3.4'), 'sw.js should bump to making-film-v3.4');
+    assert.ok(/making-film-v3\.[4-9]/.test(sw), 'sw.js should be making-film-v3.4 or newer');
     assert.ok(sw.includes('./assets/icons/icon-maskable-512.png'), 'sw.js should precache icon-maskable-512.png');
     assert.ok(fs.existsSync(path.join(root, 'assets/icons/icon-maskable-512.png')), 'maskable icon must exist on disk');
     const matches = ve.match(/Y\.canExportVideo\s*=/g) || [];

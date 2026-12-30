@@ -26,6 +26,16 @@
 
   Y.canExportVideo = () => typeof MediaRecorder !== 'undefined' && typeof HTMLCanvasElement !== 'undefined' && typeof HTMLCanvasElement.prototype.captureStream === 'function';
 
+  Y.videoExportInfo = (project, quality = '720p', secOverride = null) => {
+    const codec = pickVideoCodec() || { mime: '', ext: 'webm', label: 'WebM' };
+    const bitrate = quality === '1080p' ? 5000000 : 2800000;
+    const duration = Math.max(0.5, Number(secOverride ?? project?.duration) || 5);
+    const estBytes = Math.round(((bitrate + 128000) / 8) * duration);
+    return { ...codec, bitrate, duration, estBytes, estMB: Math.max(0.1, Math.round(estBytes / 104857.6) / 10) };
+  };
+
+  let mosaicCanvas = null;
+
   function dimensions(ratio, hd = '720p') {
     const high = hd === '1080p';
     if (ratio === '9:16') return high ? [1080, 1920] : [720, 1280];
@@ -112,12 +122,20 @@
     ctx.fillRect(0, 0, W, H);
 
     ctx.save();
-    if (style === 'Modern Education' || style === 'Minimal') {
-      ctx.fillStyle = style === 'Minimal' ? 'rgba(56,103,244,0.08)' : 'rgba(255,255,255,0.12)';
+    if (style === 'Modern Education') {
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
       const step = Math.round(W * 0.025);
       for (let x = step; x < W; x += step) {
         for (let y = step; y < H; y += step) ctx.fillRect(x, y, 2, 2);
       }
+    } else if (style === 'Minimal') {
+      ctx.strokeStyle = 'rgba(56,103,244,0.08)';
+      ctx.lineWidth = 1;
+      const step = Math.max(24, Math.round(W * 0.028));
+      ctx.beginPath();
+      for (let x = step; x < W; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+      for (let y = step; y < H; y += step) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+      ctx.stroke();
     } else if (style === 'Game') {
       const beam = ctx.createLinearGradient(0, 0, W, H);
       beam.addColorStop(0.35, 'transparent');
@@ -270,8 +288,10 @@
       ctx.fillRect(0, 0, W, H);
     }
 
-    // Student privacy mosaic / blur masks
+    // Student privacy mosaic / blur masks (reuses single offscreen scratch canvas to avoid per-frame allocations)
     if (Array.isArray(scene.masks) && scene.masks.length) {
+      if (!mosaicCanvas) mosaicCanvas = document.createElement('canvas');
+      const mCtx = mosaicCanvas.getContext('2d');
       for (const m of scene.masks) {
         if (!m || !(Number(m.w) > 0) || !(Number(m.h) > 0)) continue;
         const mx = Math.round(Math.max(0, Math.min(95, Number(m.x) || 0)) / 100 * W);
@@ -280,14 +300,15 @@
         const mh = Math.max(12, Math.round(Math.min(100, Number(m.h) || 10) / 100 * H));
         const pix = Math.max(6, Math.round(unit * 0.016));
         const sw = Math.max(2, Math.round(mw / pix)), sh = Math.max(2, Math.round(mh / pix));
-        const tmp = document.createElement('canvas');
-        tmp.width = sw; tmp.height = sh;
-        tmp.getContext('2d').drawImage(ctx.canvas, mx, my, mw, mh, 0, 0, sw, sh);
+        if (mosaicCanvas.width !== sw) mosaicCanvas.width = sw;
+        if (mosaicCanvas.height !== sh) mosaicCanvas.height = sh;
+        mCtx.clearRect(0, 0, sw, sh);
+        mCtx.drawImage(ctx.canvas, mx, my, mw, mh, 0, 0, sw, sh);
         ctx.save();
         roundRectPath(ctx, mx, my, mw, mh, 8);
         ctx.clip();
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(tmp, 0, 0, sw, sh, mx, my, mw, mh);
+        ctx.drawImage(mosaicCanvas, 0, 0, sw, sh, mx, my, mw, mh);
         ctx.imageSmoothingEnabled = true;
         ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
         ctx.fillRect(mx, my, mw, mh);
@@ -529,9 +550,15 @@
     return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('썸네일 PNG 생성에 실패했습니다.')), 'image/png'));
   };
 
-  Y.exportVideo = async (project, { quality = '720p', showSubtitles = true, onProgress, onTabHidden, previewCanvas, signal } = {}) => {
+  Y.exportVideo = async (project, { quality = '720p', showSubtitles = true, sceneIndex = null, onProgress, onTabHidden, previewCanvas, signal } = {}) => {
     if (!Y.canExportVideo()) throw new Error('이 브라우저는 로컬 동영상 녹화를 지원하지 않습니다. 최신 Chrome 또는 Edge를 사용해 주세요.');
     if (!project.scenes.length) throw new Error('먼저 영상 구성을 만들어 주세요.');
+
+    const singleScene = Number.isInteger(sceneIndex) && sceneIndex >= 0 && sceneIndex < project.scenes.length ? project.scenes[sceneIndex] : null;
+    const clipStart = singleScene ? (Number(singleScene.start) || 0) : 0;
+    const clipDuration = Math.max(0.5, Number(singleScene ? singleScene.duration : project.duration) || 5);
+    const clipEnd = clipStart + clipDuration;
+    const targetScenes = singleScene ? [singleScene] : project.scenes;
 
     const codec = pickVideoCodec();
     const [W, H] = dimensions(project.ratio || '16:9', quality);
@@ -564,8 +591,7 @@
 
     let audioCtx = null, dest = null;
     const scheduledSources = [];
-    const totalDuration = Math.max(0.5, Number(project.duration) || 5);
-    const hasAnyAudio = !!(project.bgm?.src || project.scenes.some(s => s.sfx?.src || s.voice?.src));
+    const hasAnyAudio = !!(project.bgm?.src || targetScenes.some(s => s.sfx?.src || s.voice?.src));
 
     if (hasAnyAudio && (window.AudioContext || window.webkitAudioContext)) {
       try {
@@ -573,55 +599,69 @@
         audioCtx = new AC();
         await audioCtx.resume().catch(() => {});
         dest = audioCtx.createMediaStreamDestination();
-        const now = audioCtx.currentTime + 0.08;
 
-        const voiceVol = Math.max(0, Math.min(1.5, (project.voiceVolume ?? 100) / 100));
-        const sfxVol = Math.max(0, Math.min(1, (project.sfxVolume ?? 65) / 100));
-        const voiceWindows = [];
-        for (const s of project.scenes) {
+        // Phase 1: Pre-decode ALL audio buffers before capturing start timestamp (prevents A/V desync)
+        const decodedVoices = [];
+        const decodedSfx = [];
+        for (const s of targetScenes) {
           if (s.voice?.src) {
             const buf = await decodeAudio(audioCtx, s.voice.src);
-            if (buf) {
-              const dur = Math.min(buf.duration, s.duration);
-              const src = audioCtx.createBufferSource();
-              src.buffer = buf;
-              const gain = audioCtx.createGain();
-              gain.gain.value = voiceVol;
-              src.connect(gain); gain.connect(dest);
-              src.start(now + s.start, 0, dur);
-              scheduledSources.push(src);
-              voiceWindows.push([s.start, s.start + dur]);
-            }
+            if (buf) decodedVoices.push({ scene: s, buf });
           }
           if (s.sfx?.src) {
             const buf = await decodeAudio(audioCtx, s.sfx.src);
-            if (buf) {
-              const src = audioCtx.createBufferSource();
-              src.buffer = buf;
-              const gain = audioCtx.createGain();
-              gain.gain.value = sfxVol;
-              src.connect(gain); gain.connect(dest);
-              src.start(now + s.start);
-              scheduledSources.push(src);
-            }
+            if (buf) decodedSfx.push({ scene: s, buf });
           }
         }
+        const decodedBgm = project.bgm?.src ? await decodeAudio(audioCtx, project.bgm.src) : null;
 
-        if (project.bgm?.src) {
-          const buf = await decodeAudio(audioCtx, project.bgm.src);
-          if (buf) {
+        // Phase 2: Schedule all decoded tracks simultaneously from a fresh timestamp right before recording starts
+        const now = audioCtx.currentTime + 0.06;
+        const voiceVol = Math.max(0, Math.min(1.5, (project.voiceVolume ?? 100) / 100));
+        const sfxVol = Math.max(0, Math.min(1, (project.sfxVolume ?? 65) / 100));
+        const voiceWindows = [];
+
+        for (const { scene: s, buf } of decodedVoices) {
+          const relStart = Math.max(0, s.start - clipStart);
+          const dur = Math.min(buf.duration, s.duration, Math.max(0.05, clipDuration - relStart));
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          const gain = audioCtx.createGain();
+          gain.gain.value = voiceVol;
+          src.connect(gain); gain.connect(dest);
+          src.start(now + relStart, 0, dur);
+          scheduledSources.push(src);
+          voiceWindows.push([relStart, relStart + dur]);
+        }
+
+        for (const { scene: s, buf } of decodedSfx) {
+          const relStart = Math.max(0, s.start - clipStart);
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          const gain = audioCtx.createGain();
+          gain.gain.value = sfxVol;
+          src.connect(gain); gain.connect(dest);
+          src.start(now + relStart);
+          scheduledSources.push(src);
+        }
+
+        if (decodedBgm) {
+          const canPlayBgm = !!project.bgmLoop || clipStart < decodedBgm.duration;
+          if (canPlayBgm) {
             const src = audioCtx.createBufferSource();
-            src.buffer = buf;
+            src.buffer = decodedBgm;
             src.loop = !!project.bgmLoop;
+            const offset = project.bgmLoop ? (clipStart % decodedBgm.duration) : clipStart;
+            const playDur = project.bgmLoop ? clipDuration : Math.min(clipDuration, decodedBgm.duration - clipStart);
             const fadeGain = audioCtx.createGain();
             const duckGain = audioCtx.createGain();
             const vol = Math.max(0, Math.min(1, (project.bgmVolume ?? 35) / 100));
-            const fi = Math.max(0.02, Math.min(totalDuration / 2, Number(project.bgmFadeIn) || 0.02));
-            const fo = Math.max(0.02, Math.min(totalDuration / 2, Number(project.bgmFadeOut) || 0.02));
+            const fi = singleScene ? 0.08 : Math.max(0.02, Math.min(clipDuration / 2, Number(project.bgmFadeIn) || 0.02));
+            const fo = singleScene ? 0.15 : Math.max(0.02, Math.min(clipDuration / 2, Number(project.bgmFadeOut) || 0.02));
             fadeGain.gain.setValueAtTime(0.0001, now);
             fadeGain.gain.linearRampToValueAtTime(vol, now + fi);
-            fadeGain.gain.setValueAtTime(vol, Math.max(now + fi, now + totalDuration - fo));
-            fadeGain.gain.linearRampToValueAtTime(0.0001, now + totalDuration);
+            fadeGain.gain.setValueAtTime(vol, Math.max(now + fi, now + playDur - fo));
+            fadeGain.gain.linearRampToValueAtTime(0.0001, now + playDur);
 
             duckGain.gain.setValueAtTime(1, now);
             for (const [vs, ve] of voiceWindows) {
@@ -629,10 +669,10 @@
               duckGain.gain.setValueAtTime(1, now + Math.max(0, vs - ramp));
               duckGain.gain.linearRampToValueAtTime(0.32, now + vs);
               duckGain.gain.setValueAtTime(0.32, now + Math.max(vs, ve - ramp));
-              duckGain.gain.linearRampToValueAtTime(1, now + Math.min(totalDuration, ve + ramp));
+              duckGain.gain.linearRampToValueAtTime(1, now + Math.min(clipDuration, ve + ramp));
             }
             src.connect(fadeGain); fadeGain.connect(duckGain); duckGain.connect(dest);
-            src.start(now, 0, totalDuration);
+            src.start(now, offset, playDur);
             scheduledSources.push(src);
           }
         }
@@ -681,14 +721,14 @@
           return;
         }
         const elapsed = (performance.now() - startTs) / 1000;
-        const t = Math.min(totalDuration, elapsed);
-        let idx = project.scenes.findIndex(s => t < s.end);
+        const t = Math.min(clipEnd, clipStart + elapsed);
+        let idx = singleScene ? sceneIndex : project.scenes.findIndex(s => t < s.end);
         if (idx < 0) idx = project.scenes.length - 1;
         const scene = project.scenes[idx];
         const local = Math.max(0, t - scene.start);
 
         if (idx !== lastSceneIdx) {
-          if (idx === lastSceneIdx + 1 && lastSceneIdx >= 0) {
+          if (!singleScene && idx === lastSceneIdx + 1 && lastSceneIdx >= 0) {
             prevCtx.clearRect(0, 0, W, H);
             prevCtx.drawImage(shotCanvas, 0, 0);
           } else {
@@ -702,11 +742,11 @@
 
         ctx.clearRect(0, 0, W, H);
         const tr = Math.min(1, local / 0.65);
-        if (scene.transition === 'crossfade' && idx > 0 && tr < 1) {
+        if (!singleScene && scene.transition === 'crossfade' && idx > 0 && tr < 1) {
           ctx.globalAlpha = 1; ctx.drawImage(prevCanvas, 0, 0);
           ctx.globalAlpha = tr; ctx.drawImage(shotCanvas, 0, 0);
           ctx.globalAlpha = 1;
-        } else if (scene.transition === 'slide' && tr < 1) {
+        } else if (!singleScene && scene.transition === 'slide' && tr < 1) {
           ctx.drawImage(prevCanvas, 0, 0);
           ctx.drawImage(shotCanvas, (1 - tr) * W * 0.15, 0);
         } else if (scene.transition === 'fade' && tr < 1) {
@@ -724,9 +764,9 @@
           previewCanvas.getContext('2d').drawImage(canvas, 0, 0);
         }
 
-        onProgress?.({ percent: Math.min(100, Math.round(t / totalDuration * 100)), currentTime: t, totalDuration, sceneIndex: idx, totalScenes: project.scenes.length });
+        onProgress?.({ percent: Math.min(100, Math.round(elapsed / clipDuration * 100)), currentTime: Math.min(clipDuration, elapsed), totalDuration: clipDuration, sceneIndex: idx, totalScenes: project.scenes.length });
 
-        if (elapsed >= totalDuration) {
+        if (elapsed >= clipDuration) {
           if (recorder.state !== 'inactive') recorder.stop();
           resolve();
           return;

@@ -79,18 +79,27 @@
     saveIndexAndMedia();
   }
 
-  if(Y.mediaDB && Y.hydrateProject){
-    Y.mediaDB.getAll().then(blobMap=>{
-      if(!blobMap.size)return;
-      let changed=false;
-      saved.forEach(p=>{if(Y.hydrateProject(p,blobMap))changed=true;});
-      if(current&&Y.hydrateProject(current,blobMap))changed=true;
-      if(changed){usingIdb=true;notify();}
-    }).catch(()=>{});
-  }
+  const readyPromise=(Y.mediaDB && Y.hydrateProject)
+    ? Y.mediaDB.getAll().then(blobMap=>{
+        if(!blobMap.size)return false;
+        let changed=false;
+        saved.forEach(p=>{if(Y.hydrateProject(p,blobMap))changed=true;});
+        if(current&&Y.hydrateProject(current,blobMap))changed=true;
+        if(changed){usingIdb=true;notify();}
+        return changed;
+      }).catch(()=>false)
+    : Promise.resolve(false);
+
+  const hasIdbRef=p=>{
+    if(!p)return false;
+    const isIdb=s=>typeof s==='string'&&s.startsWith('idb://');
+    if(isIdb(p.logoSrc)||isIdb(p.bgm?.src))return true;
+    if((p.images||[]).some(img=>isIdb(img?.src)))return true;
+    return (p.scenes||[]).some(s=>isIdb(s?.sfx?.src)||isIdb(s?.voice?.src));
+  };
 
   Y.store={
-    get:()=>current, all:()=>Y.clone(saved), warning:()=>warning, isDirty:()=>dirty, subscribe:fn=>listeners.push(fn),
+    get:()=>current, all:()=>Y.clone(saved), warning:()=>warning, isDirty:()=>dirty, ready:()=>readyPromise, hasUnhydrated:hasIdbRef, subscribe:fn=>listeners.push(fn),
     open(project){clearTimeout(timer);dirty=false;current=normalizeProject(Y.clone(project));undo=[];redo=[];lastGroup='';notify();},
     change(fn, {render=true,history=true,group=''}={}){if(!current)return;const now=Date.now();if(history){if(!group||group!==lastGroup||now-lastEdit>900){undo.push(Y.clone(current));if(undo.length>HISTORY_LIMIT)undo.shift();}redo=[];lastGroup=group;lastEdit=now;}fn(current);Y.retime(current);dirty=true;status('저장 중…');clearTimeout(timer);timer=setTimeout(persist,AUTOSAVE_MS);if(render)notify();else{const undoButton=document.querySelector('#undo');if(undoButton)undoButton.disabled=!undo.length;const redoButton=document.querySelector('#redo');if(redoButton)redoButton.disabled=!redo.length;}},
     undo(){if(!undo.length)return;redo.push(Y.clone(current));current=undo.pop();lastGroup='';dirty=true;clearTimeout(timer);timer=setTimeout(persist,AUTOSAVE_MS);notify();},

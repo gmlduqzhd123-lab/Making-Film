@@ -215,12 +215,54 @@
     return { name: `내장 BGM: ${preset.label}`, src: bgmCache.get(id), preset: id };
   };
 
+  let previewCtx = null, previewGain = null, previewSrcNode = null;
+
   Y.stopAudioPreview = () => {
-    if (previewAudio) { previewAudio.pause(); previewAudio = null; }
+    if (previewAudio) {
+      previewAudio.pause();
+      previewAudio.removeAttribute('src');
+      previewAudio = null;
+    }
+    try { previewSrcNode?.disconnect(); } catch {}
+    try { previewGain?.disconnect(); } catch {}
+    previewSrcNode = null;
+    previewGain = null;
   };
 
   Y.setAudioPreviewVolume = pct => {
-    if (previewAudio) previewAudio.volume = Math.max(0, Math.min(1, (Number(pct) || 0) / 100));
+    if (!previewAudio) return;
+    const g = Math.max(0, Math.min(1.5, (Number(pct) || 0) / 100));
+    if (previewGain) {
+      previewAudio.volume = 1;
+      previewGain.gain.value = g;
+    } else {
+      previewAudio.volume = Math.min(1, g);
+    }
+  };
+
+  Y.playVoicePreview = (src, pct = 100) => {
+    if (!src) return;
+    Y.stopAudioPreview();
+    previewAudio = new Audio(src);
+    const g = Math.max(0, Math.min(1.5, (Number(pct) || 100) / 100));
+    if (g > 1 && (window.AudioContext || window.webkitAudioContext)) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!previewCtx || previewCtx.state === 'closed') previewCtx = new AC();
+        previewCtx.resume?.().catch(() => {});
+        previewSrcNode = previewCtx.createMediaElementSource(previewAudio);
+        previewGain = previewCtx.createGain();
+        previewGain.gain.value = g;
+        previewSrcNode.connect(previewGain);
+        previewGain.connect(previewCtx.destination);
+        previewAudio.volume = 1;
+      } catch {
+        previewAudio.volume = 1;
+      }
+    } else {
+      previewAudio.volume = Math.min(1, g);
+    }
+    previewAudio.play().catch(() => Y.toast('음성을 재생할 수 없습니다.'));
   };
 
   Y.previewSfxPreset = (id, pct = 65) => {
