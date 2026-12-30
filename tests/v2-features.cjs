@@ -243,7 +243,10 @@ function zipEntries(buffer) {
     if (await page.locator('#vid-done-close').isVisible()) await page.locator('#vid-done-close').click();
   });
 
-  await check('Dark mode persists across reload, dashboard search/sort works, and all viewports have zero overflow', async () => {
+  await check('Dark-first default and theme toggle persist across reload, dashboard search/sort works, and all viewports have zero overflow', async () => {
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+    await page.locator('#theme-toggle').click();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
     await page.locator('#theme-toggle').click();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
     await page.screenshot({ path: path.join(out, 'editor-dark.png'), fullPage: true });

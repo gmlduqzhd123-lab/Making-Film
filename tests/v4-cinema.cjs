@@ -20,10 +20,10 @@ async function check(name, fn) {
 }
 
 (async () => {
-  await check('Static architecture: sw.js v4.0 precaches css/intro.css and index.html links intro.css', async () => {
+  await check('Static architecture: sw.js v4.1 precaches css/intro.css and index.html links intro.css', async () => {
     const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
     const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-    assert.ok(sw.includes("making-film-v4.0"), 'sw.js must use making-film-v4.0');
+    assert.ok(sw.includes("making-film-v4.1"), 'sw.js must use making-film-v4.1');
     assert.ok(sw.includes('./css/intro.css'), 'sw.js must precache ./css/intro.css');
     assert.ok(fs.existsSync(path.join(root, 'css/intro.css')), 'css/intro.css must exist');
     assert.ok(html.includes('href="css/intro.css"'), 'index.html must load css/intro.css');
@@ -51,6 +51,7 @@ async function check(name, fn) {
       topbarDisplay: getComputedStyle(document.querySelector('.topbar')).display,
       footerDisplay: getComputedStyle(document.querySelector('footer')).display,
       themeColor: document.querySelector('meta[name="theme-color"]').getAttribute('content'),
+      titleFont: getComputedStyle(document.querySelector('.intro-title')).fontFamily.toLowerCase(),
       modalOpen: document.querySelector('#modal').open,
       overflow: document.documentElement.scrollWidth > window.innerWidth + 1
     }));
@@ -58,6 +59,7 @@ async function check(name, fn) {
     assert.equal(state.topbarDisplay, 'none', 'topbar must be hidden on cover');
     assert.equal(state.footerDisplay, 'none', 'footer must be hidden on cover');
     assert.equal(state.themeColor, '#0d1426', 'mobile theme-color should match Midnight Cinema backdrop on cover');
+    assert.ok(state.titleFont.includes('serif') || state.titleFont.includes('batang') || state.titleFont.includes('myungjo'), 'intro title must use editorial serif display stack');
     assert.equal(state.modalOpen, false, 'onboarding modal should not auto-cover the intro screen');
     assert.equal(state.overflow, false, 'desktop 1440px cover must have zero horizontal overflow');
   });
@@ -80,54 +82,80 @@ async function check(name, fn) {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
-  await check('Golden ticket CTA enters harmonized Home studio and restores topbar, footer & theme-color', async () => {
+  await check('Golden ticket CTA enters Midnight Cinema Dark-First Home with editorial serif, ticket CTA & mini projector empty state', async () => {
     await page.locator('#enter-studio').click();
     assert.ok(await page.locator('#new-project').isVisible(), 'Home dashboard must be visible after entering');
+    assert.ok(await page.locator('.empty-cinema svg').isVisible(), 'Mini projector mascot empty state must be visible when no projects saved');
     const state = await page.evaluate(() => {
       const rootStyle = getComputedStyle(document.documentElement);
       const bezelStyle = getComputedStyle(document.querySelector('.mock-player'));
+      const h1Style = getComputedStyle(document.querySelector('.hero h1'));
       return {
+        theme: document.documentElement.dataset.theme,
         introActive: document.body.classList.contains('intro-active'),
         hash: location.hash,
         topbarDisplay: getComputedStyle(document.querySelector('.topbar')).display,
         themeColor: document.querySelector('meta[name="theme-color"]').getAttribute('content'),
-        goldToken: rootStyle.getPropertyValue('--gold').trim(),
+        bg: rootStyle.getPropertyValue('--bg').trim().toLowerCase(),
+        paper: rootStyle.getPropertyValue('--paper').trim().toLowerCase(),
+        gold: rootStyle.getPropertyValue('--gold').trim().toLowerCase(),
+        h1Font: h1Style.fontFamily.toLowerCase(),
+        hasTicketNotch: document.querySelector('#new-project').classList.contains('ticket-notch'),
+        sprocketCount: document.querySelectorAll('.mock-sprocket').length,
         mockBg: bezelStyle.backgroundImage
       };
     });
+    assert.equal(state.theme, 'dark', 'default inner theme must be dark-first Midnight Cinema');
     assert.equal(state.introActive, false);
     assert.equal(state.hash, '#home');
     assert.equal(state.topbarDisplay, 'flex');
-    assert.equal(state.themeColor, '#3867f4');
-    assert.ok(state.goldToken.length > 0, '--gold cinema token must be defined');
+    assert.equal(state.themeColor, '#0b1220');
+    assert.equal(state.bg, '#0b1222', 'dark --bg should match Midnight Cinema Lounge');
+    assert.equal(state.paper, '#141e36', 'dark --paper should match Midnight Cinema Lounge');
+    assert.equal(state.gold, '#ffe08a', 'dark --gold should be champagne gold #ffe08a');
+    assert.ok(state.h1Font.includes('serif') || state.h1Font.includes('batang') || state.h1Font.includes('myungjo'), 'Hero h1 must use editorial serif stack');
+    assert.equal(state.hasTicketNotch, true, '#new-project CTA should have ticket-notch styling');
+    assert.equal(state.sprocketCount, 2, '.mock-player should have top and bottom film sprockets');
     assert.ok(state.mockBg.includes('gradient'), 'mock-player must use Midnight Cinema gradient');
   });
 
-  await check('Dark Mode applies true Midnight Cinema Lounge palette and harmonizes Home & Editor', async () => {
+  await check('Cream Daylight Light Mode toggle & Midnight Editor integrated console work cleanly', async () => {
     await page.locator('#theme-toggle').click();
-    const darkTokens = await page.evaluate(() => {
+    const lightTokens = await page.evaluate(() => {
       const rs = getComputedStyle(document.documentElement);
       return {
+        theme: document.documentElement.dataset.theme,
         bg: rs.getPropertyValue('--bg').trim().toLowerCase(),
         paper: rs.getPropertyValue('--paper').trim().toLowerCase(),
-        gold: rs.getPropertyValue('--gold').trim().toLowerCase(),
         themeColor: document.querySelector('meta[name="theme-color"]').getAttribute('content')
       };
     });
-    assert.equal(darkTokens.bg, '#0b1222', 'dark --bg should match Midnight Cinema Lounge');
-    assert.equal(darkTokens.paper, '#141e36', 'dark --paper should match Midnight Cinema Lounge');
-    assert.equal(darkTokens.gold, '#ffe08a', 'dark --gold should be champagne gold #ffe08a');
-    assert.equal(darkTokens.themeColor, '#0b1220');
+    assert.equal(lightTokens.theme, 'light');
+    assert.equal(lightTokens.bg, '#faf8f3', 'light --bg should be Cream Daylight #faf8f3');
+    assert.equal(lightTokens.paper, '#fffdf9', 'light --paper should be Cream Paper #fffdf9');
+    assert.equal(lightTokens.themeColor, '#3867f4');
+
+    // Toggle back to Midnight Cinema Dark Mode and inspect Editor
+    await page.locator('#theme-toggle').click();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
 
     await page.locator('[data-sample="history"]').click();
     await page.waitForSelector('.studio-bezel');
-    const editorCheck = await page.evaluate(() => ({
-      bezelBg: getComputedStyle(document.querySelector('.studio-bezel')).backgroundImage,
-      overflow: document.documentElement.scrollWidth > window.innerWidth + 1
-    }));
+    const editorCheck = await page.evaluate(() => {
+      const bezel = document.querySelector('.studio-bezel');
+      const controls = bezel.querySelector('.vp-controls');
+      const sprocket = document.querySelector('.timeline-sprocket');
+      return {
+        bezelBg: getComputedStyle(bezel).backgroundImage,
+        controlsBg: controls ? getComputedStyle(controls).backgroundColor : '',
+        hasSprocket: Boolean(sprocket),
+        overflow: document.documentElement.scrollWidth > window.innerWidth + 1
+      };
+    });
     assert.ok(editorCheck.bezelBg.includes('gradient'), 'editor studio bezel must render cinema gradient');
+    assert.ok(editorCheck.controlsBg && editorCheck.controlsBg !== 'rgb(255, 255, 255)' && editorCheck.controlsBg !== 'rgb(255, 253, 249)', `integrated dark console should not be opaque light surface, got ${editorCheck.controlsBg}`);
+    assert.equal(editorCheck.hasSprocket, true, 'timeline must render film sprocket strip');
     assert.equal(editorCheck.overflow, false, 'dark editor must have zero overflow');
-    await page.locator('#theme-toggle').click();
   });
 
   await check('Revisit cover via #intro topbar link, test #intro-prd and #intro-samples shortcuts', async () => {

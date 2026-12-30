@@ -163,10 +163,11 @@ body.intro-active main#app{min-height:100vh;min-height:100svh}
 
 .intro-title{
   margin:0 0 14px;
+  font-family:var(--font-display);
   font-size:clamp(28px,5.2vw,46px);
-  font-weight:800;
-  line-height:1.22;
-  letter-spacing:-.03em;
+  font-weight:600;
+  line-height:1.25;
+  letter-spacing:-.025em;
   color:#FFFFFF;
   word-break:keep-all;
 }
@@ -181,8 +182,9 @@ body.intro-active main#app{min-height:100vh;min-height:100svh}
   margin:0 auto 24px;
   max-width:540px;
   font-size:clamp(14px,1.9vw,15.5px);
-  line-height:1.75;
-  color:#CBD5E1;
+  line-height:1.78;
+  font-weight:400;
+  color:#C8D4E8;
   word-break:keep-all;
 }
 
@@ -204,12 +206,12 @@ body.intro-active main#app{min-height:100vh;min-height:100svh}
   padding:14px 30px;
   border-radius:16px;
   border:none;
-  background:linear-gradient(135deg,#FFE08A 0%,#FFC46B 100%);
+  background:linear-gradient(135deg,#FCE092 0%,#F5C26B 100%);
   color:#141C33;
   font-size:15px;
-  font-weight:800;
+  font-weight:600;
   letter-spacing:-.015em;
-  box-shadow:0 14px 34px rgba(255,196,107,.32),inset 0 1px 0 rgba(255,255,255,.78);
+  box-shadow:0 14px 34px rgba(245,194,107,.30),inset 0 1px 0 rgba(255,255,255,.78);
   transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
   min-height:50px;
 }
@@ -218,7 +220,7 @@ body.intro-active main#app{min-height:100vh;min-height:100svh}
   background:linear-gradient(135deg,#FFE8A3 0%,#FFCC7D 100%);
   border-color:transparent;
   color:#141C33;
-  box-shadow:0 20px 44px rgba(255,196,107,.44),inset 0 1px 0 rgba(255,255,255,.88);
+  box-shadow:0 20px 44px rgba(245,194,107,.42),inset 0 1px 0 rgba(255,255,255,.88);
 }
 .cinema-ticket-btn:active{transform:translateY(0)}
 .cinema-ticket-btn::before,
@@ -239,7 +241,7 @@ body.intro-active main#app{min-height:100vh;min-height:100svh}
   display:inline-flex;
   align-items:center;
   font-size:11px;
-  font-weight:800;
+  font-weight:700;
   letter-spacing:.06em;
   padding:2px 7px;
   border-radius:6px;
@@ -254,11 +256,11 @@ body.intro-active main#app{min-height:100vh;min-height:100svh}
   gap:8px;
   padding:14px 22px;
   border-radius:16px;
-  border:1px solid rgba(255,255,255,.22);
-  background:rgba(255,255,255,.09);
-  color:#F8FAFC;
+  border:1px solid rgba(255,255,255,.20);
+  background:rgba(255,255,255,.08);
+  color:#F3F6FC;
   font-size:14.5px;
-  font-weight:600;
+  font-weight:500;
   backdrop-filter:blur(8px);
   transition:background-color .18s ease,border-color .18s ease,transform .18s ease;
   min-height:50px;

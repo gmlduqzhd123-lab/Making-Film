@@ -471,7 +471,7 @@
   }).join('');
   const audioStrip=p.scenes.length?`<div class="timeline-audio-strip"><div class="audio-track-row"><span class="audio-track-label">BGM</span><button type="button" id="tl-bgm-jump" class="audio-bgm-bar ${p.bgm?'':'empty'}">${Y.icon('music',12)} ${p.bgm?e(p.bgm.name):'배경음악 없음 · 클릭해서 내장 BGM 추가'}</button></div><div class="audio-track-row"><span class="audio-track-label">음성·효과</span><div class="audio-voice-segs">${p.scenes.map((s,i)=>`<button type="button" class="audio-voice-seg ${s.voice?'has-voice':''} ${s.sfx?'has-sfx':''}" data-audio-seg="${e(s.id)}" style="flex:${s.duration}" title="장면 ${i+1} ${s.voice?'음성 녹음 있음':(s.sfx?'효과음 있음':'음성/효과음 없음')} — 클릭해서 편집">${s.voice?'●':(s.sfx?'♪':'')}</button>`).join('')}</div></div></div>`:'';
   const mobileTabs=[['wizard','설정','sliders'],['workspace','타임라인','film'],['scene','장면 편집','edit']];
-  $('#app').innerHTML=`<div class="editor-shell"><div class="editor-header"><div class="editor-title-wrap"><h1><input id="inline-project-title" class="inline-title-input" value="${e(p.title)}" placeholder="새 소개영상" aria-label="프로젝트 이름"></h1><p>${e(p.style)} · ${e(p.ratio||'16:9')} · ${p.duration}초 · <span id="save-status" class="save-status">${e(Y.store.warning()?'⚠ JSON 저장 필요':(usage.usingIdb?'✓ 대용량 저장됨 (IndexedDB)':'이 기기에서 자동 저장'))}</span><span class="storage-pill ${usageClass}" title="브라우저 저장 공간 사용량"><span class="mini-bar"><i style="width:${usage.percent}%"></i></span>${usageLabel}</span></p></div><div class="actions"><button type="button" id="focus-mode-toggle" class="small ${ui.focusMode?'primary':''}" aria-pressed="${ui.focusMode}" title="좌측 설정 패널 접기/열기">${Y.icon('panel',14)} ${ui.focusMode?'설정 열기':'집중 편집'}</button><button type="button" id="shortcut-help-btn" class="small" title="키보드 단축키 (?)" aria-label="키보드 단축키">${Y.icon('keyboard',15)}</button><button id="undo" class="small" ${Y.store.canUndo()?'':'disabled'} aria-label="되돌리기 Ctrl Z">${Y.icon('undo',15)}</button><button id="redo" class="small" ${Y.store.canRedo()?'':'disabled'} aria-label="다시 실행 Ctrl Shift Z">${Y.icon('redo',15)}</button><button id="save-local"><span class="mob-hide">프로젝트 </span>저장</button><button data-export="project.json">JSON<span class="mob-hide"> 저장</span></button><button id="header-zip" class="primary"><span class="mob-hide">영상 </span>내보내기 ↗</button></div></div><div class="editor-layout ${ui.focusMode?'focus-mode':''}" data-mobile-pane="${e(ui.mobilePane)}">${wizard(p)}<div class="mobile-editor-tabs" role="tablist" aria-label="모바일 편집 영역 전환">${mobileTabs.map(([k,lbl,ic])=>`<button type="button" data-mobile-tab="${k}" class="${ui.mobilePane===k?'active':''}" aria-pressed="${ui.mobilePane===k}">${Y.icon(ic,14)} ${lbl}</button>`).join('')}</div><div class="workspace"><section class="panel preview-panel ${ui.previewCollapsed?'preview-collapsed':''}"><div class="preview-head"><strong>영상 미리보기</strong><span>${e(p.ratio||'16:9')} · 문구·자막 클릭 시 바로 편집</span><button type="button" id="mobile-preview-toggle" class="quiet small mobile-only" aria-pressed="${ui.previewCollapsed}">${ui.previewCollapsed?'펼치기 ▾':'접기 ▴'}</button></div>${stageQuickbarHTML(p)}<div class="studio-bezel"><div class="player-wrap"><div id="preview"></div></div></div></section><section class="panel"><div class="panel-head"><h2>장면 타임라인</h2><span class="hint">${p.scenes.length}개 장면 · ${p.duration}초</span></div><div class="timeline-area"><div class="timeline-ruler"><span>00:00</span><span>${Y.time(p.duration/2)}</span><span>${Y.time(p.duration)}</span></div><div class="timeline-track">${timelineBlocks}<div class="playhead"></div></div>${audioStrip}</div></section>${results(p)}</div>${sceneEditor(p)}</div></div>`;
+  $('#app').innerHTML=`<div class="editor-shell"><div class="editor-header"><div class="editor-title-wrap"><h1><input id="inline-project-title" class="inline-title-input" value="${e(p.title)}" placeholder="새 소개영상" aria-label="프로젝트 이름"></h1><p>${e(p.style)} · ${e(p.ratio||'16:9')} · ${p.duration}초 · <span id="save-status" class="save-status">${e(Y.store.warning()?'⚠ JSON 저장 필요':(usage.usingIdb?'✓ 대용량 저장됨 (IndexedDB)':'이 기기에서 자동 저장'))}</span><span class="storage-pill ${usageClass}" title="브라우저 저장 공간 사용량"><span class="mini-bar"><i style="width:${usage.percent}%"></i></span>${usageLabel}</span></p></div><div class="actions"><button type="button" id="focus-mode-toggle" class="small ${ui.focusMode?'primary':''}" aria-pressed="${ui.focusMode}" title="좌측 설정 패널 접기/열기">${Y.icon('panel',14)} ${ui.focusMode?'설정 열기':'집중 편집'}</button><button type="button" id="shortcut-help-btn" class="small" title="키보드 단축키 (?)" aria-label="키보드 단축키">${Y.icon('keyboard',15)}</button><button id="undo" class="small" ${Y.store.canUndo()?'':'disabled'} aria-label="되돌리기 Ctrl Z">${Y.icon('undo',15)}</button><button id="redo" class="small" ${Y.store.canRedo()?'':'disabled'} aria-label="다시 실행 Ctrl Shift Z">${Y.icon('redo',15)}</button><button id="save-local"><span class="mob-hide">프로젝트 </span>저장</button><button data-export="project.json">JSON<span class="mob-hide"> 저장</span></button><button id="header-zip" class="primary"><span class="mob-hide">영상 </span>내보내기 ↗</button></div></div><div class="editor-layout ${ui.focusMode?'focus-mode':''}" data-mobile-pane="${e(ui.mobilePane)}">${wizard(p)}<div class="mobile-editor-tabs" role="tablist" aria-label="모바일 편집 영역 전환">${mobileTabs.map(([k,lbl,ic])=>`<button type="button" data-mobile-tab="${k}" class="${ui.mobilePane===k?'active':''}" aria-pressed="${ui.mobilePane===k}">${Y.icon(ic,14)} ${lbl}</button>`).join('')}</div><div class="workspace"><section class="panel preview-panel ${ui.previewCollapsed?'preview-collapsed':''}"><div class="preview-head"><strong><span class="preview-star" aria-hidden="true">★</span> 영상 미리보기</strong><span>${e(p.ratio||'16:9')} · 문구·자막 클릭 시 바로 편집</span><button type="button" id="mobile-preview-toggle" class="quiet small mobile-only" aria-pressed="${ui.previewCollapsed}">${ui.previewCollapsed?'펼치기 ▾':'접기 ▴'}</button></div>${stageQuickbarHTML(p)}<div class="studio-bezel"><div class="player-wrap"><div id="preview"></div></div></div></section><section class="panel"><div class="panel-head"><h2>장면 타임라인</h2><span class="hint">${p.scenes.length}개 장면 · ${p.duration}초</span></div><div class="timeline-sprocket" aria-hidden="true"></div><div class="timeline-area"><div class="timeline-ruler"><span>00:00</span><span>${Y.time(p.duration/2)}</span><span>${Y.time(p.duration)}</span></div><div class="timeline-track">${timelineBlocks}<div class="playhead"></div></div>${audioStrip}</div></section>${results(p)}</div>${sceneEditor(p)}</div></div>`;
   attachPlayer(pos);bind();
  };
 
@@ -655,7 +655,10 @@
        <div class="vs-stage-card" id="voice-studio-card">
          <div class="vs-stage-head">
            <strong>장면 ${String(curIdx+1).padStart(2,'0')} · ${e(s.title)}</strong>
-           <span class="badge ${rec?'danger':''}" id="vs-timer">${rec?'녹음 중 00:00':`${s.duration}초 · 예상 ${Y.estimateNarrationSec(s.narration||'')}초`}</span>
+           <div class="actions" style="gap:6px">
+             <span class="badge rose"><i class="on-air-dot" aria-hidden="true"></i>${rec?'ON AIR':'ON AIR 준비'}</span>
+             <span class="badge ${rec?'rose':''}" id="vs-timer">${rec?'녹음 중 00:00':`${s.duration}초 · 예상 ${Y.estimateNarrationSec(s.narration||'')}초`}</span>
+           </div>
          </div>
          <p class="hint" style="margin:0 0 8px">화면 문구: <b>${e(s.caption)}</b></p>
          <textarea id="vs-script" class="vs-script" aria-label="현재 장면 프롬프터 대본">${e(s.narration)}</textarea>
@@ -1293,9 +1296,24 @@
        <label class="field">자막 포함<select id="vid-subs"><option value="1">자막 표시</option><option value="0">자막 없이 출력</option></select></label>
      </div>
      <canvas id="vid-preview-canvas" class="video-preview-canvas" hidden></canvas>
-     <div id="vid-progress-wrap" hidden>
-       <div class="progress-bar"><div id="vid-progress-fill"></div></div>
-       <p class="hint" id="vid-progress-text">준비 중…</p>
+     <div id="vid-progress-wrap" class="vid-progress-card" hidden>
+       <svg class="vid-reel-svg" viewBox="0 0 64 40" width="62" height="39" aria-hidden="true">
+         <g class="intro-reel" style="transform-origin:20px 18px">
+           <circle cx="20" cy="18" r="12" fill="#1C2C54" stroke="#FFE08A" stroke-width="2"/>
+           <circle cx="20" cy="11.5" r="2.2" fill="#0D162B"/><circle cx="25.6" cy="21.2" r="2.2" fill="#0D162B"/><circle cx="14.4" cy="21.2" r="2.2" fill="#0D162B"/>
+           <circle cx="20" cy="18" r="3" fill="#FFE08A"/>
+         </g>
+         <g class="intro-reel-fast" style="transform-origin:45px 20px">
+           <circle cx="45" cy="20" r="10" fill="#1C2C54" stroke="#5CE1E6" stroke-width="2"/>
+           <circle cx="45" cy="14.5" r="1.9" fill="#0D162B"/><circle cx="49.7" cy="22.8" r="1.9" fill="#0D162B"/><circle cx="40.3" cy="22.8" r="1.9" fill="#0D162B"/>
+           <circle cx="45" cy="20" r="2.6" fill="#5CE1E6"/>
+         </g>
+         <path d="M20 30 Q32.5 34 45 30" fill="none" stroke="#FFE08A" stroke-width="1.6" stroke-dasharray="3 2.5" stroke-linecap="round"/>
+       </svg>
+       <div class="vid-progress-body">
+         <p class="hint" id="vid-progress-text">준비 중…</p>
+         <div class="progress-bar"><div id="vid-progress-fill"></div></div>
+       </div>
      </div>
      <div id="vid-done-card" class="vid-done-card" hidden>
        <div class="vid-done-head">

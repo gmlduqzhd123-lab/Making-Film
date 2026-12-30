@@ -40,13 +40,13 @@ const fileURL = p => 'file:///' + p.replace(/\\/g, '/');
   await page.goto(fileURL(path.join(root, 'index.html')));
   await page.locator('#enter-studio').click();
 
-  await check('Dynamic mobile theme-color meta tag syncs with dark/light theme toggle', async () => {
-    const lightColor = await page.locator('meta[name="theme-color"]').getAttribute('content');
-    assert.equal(lightColor, '#3867f4');
-    await page.locator('#theme-toggle').click();
-    assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), '#0b1220');
+  await check('Dynamic mobile theme-color meta tag syncs with dark-first default and light theme toggle', async () => {
+    const defaultColor = await page.locator('meta[name="theme-color"]').getAttribute('content');
+    assert.equal(defaultColor, '#0b1220');
     await page.locator('#theme-toggle').click();
     assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), '#3867f4');
+    await page.locator('#theme-toggle').click();
+    assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), '#0b1220');
   });
 
   await check('IndexedDB mediaStorage offloads/hydrates logoSrc and readAudio accepts .m4a/.webm', async () => {
