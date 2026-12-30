@@ -43,7 +43,7 @@ function zipEntries(buffer) {
 
   const page = await context.newPage();
   await page.goto(fileURL(path.join(root, 'index.html')));
-  await page.locator('#close-modal').click();
+  await page.locator('#enter-studio').click();
 
   await check('Offline QR code encoder produces valid matrices & SVG data URLs across versions', async () => {
     const res = await page.evaluate(() => {

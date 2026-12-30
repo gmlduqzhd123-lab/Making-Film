@@ -47,7 +47,7 @@ function makeToneWav(seconds = 1) {
 
   const page = await context.newPage();
   await page.goto(fileURL(path.join(root, 'index.html')));
-  await page.locator('#close-modal').click();
+  await page.locator('#enter-studio').click();
 
   await check('QR encoder supports V1-V14 up to 458 UTF-8 bytes and warns on oversized URLs', async () => {
     const qrCheck = await page.evaluate(() => {

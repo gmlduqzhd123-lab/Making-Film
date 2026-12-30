@@ -4,17 +4,21 @@
 
 HTML / CSS / Vanilla JavaScript만 사용합니다. 빌드, npm 설치, 계정, API Key가 필요하지 않습니다. 서버·DB·Vercel·Supabase·Firebase와 외부 CDN 라이브러리는 사용하지 않습니다.
 
-**v3.4 주요 기능:**
+**v4.0 주요 기능 (미드나잇 시네마 라운지 개편):**
+- **본 화면 진입 전 전용 표지 화면 (“미드나잇 시네마 라운지”):** 벨벳 미드나잇 네이비·샴페인 골드 빔 라이트와 릴이 돌아가며 눈을 깜빡이는 귀여운 파스텔 미니 영사기 마스코트 SVG, 펀칭 홈 골든 시네마 티켓 입장 버튼(`스튜디오 입장하기`), `PRD로 바로 시작`, `샘플 6편 먼저 감상하기`, `다음부터 표지 건너뛰기` 저장 옵션을 제공합니다. 상단바 `표지` 버튼이나 푸터 `표지 화면` 링크로 언제든 다시 볼 수 있습니다.
+- **내부 스튜디오(홈 · 에디터) 라이트·다크 디자인 전면 조화:** 다크모드를 표지와 완벽히 이어지는 진정한 미드나잇 시네마 팔레트(`#0B1222` · `#141E36` · `#FFE08A` · `#5CE1E6`)로 재설계하고, 라이트모드 역시 시네마 데이라이트 라운지 톤(샴페인 골드 배지·헤어라인·미드나잇 시네마 히어로 미리보기 카드·스튜디오 베젤·골드 플레이헤드·벨벳 모달 백드롭)으로 일관되게 조율했습니다.
+
+**v3.4 이전 핵심 스튜디오 기능:**
 - **동영상 A/V 싱크 정밀화 & 단일 장면 테스트 녹화:** 모든 음성·효과음·BGM을 사전 디코딩한 직후 녹화를 시작해 오디오–영상 싱크 밀림을 없애고, 모자이크 캔버스 재사용·`Minimal` 격자선 일치를 반영했습니다. 녹화 모달에서 출력 코덱(`MP4`/`WebM`)·예상 용량 배지와 **현재 장면만 테스트 녹화**를 제공합니다.
 - **교실 개인정보 가림(블러·모자이크) 전면 강화 & 콘티 인쇄 보호:** 미리보기 드래그·빠른 추가에 더해 **위치/크기 미세 조정 슬라이더**, **같은 이미지 장면 일괄 복사**, 그리고 **콘티 인쇄·PDF 출력 시 가림·강조 오버레이**까지 지원해 공유 문서에서도 학생 개인정보를 안전하게 보호합니다.
 - **연속 음성 녹음 프롬프터 · SRT/VTT 역방향 가져오기 · 맞춤 색상 팔레트 6종:** 단일 채널 음성 미리듣기(150% 증폭 반영)·정지, 외부 `.srt`/`.vtt` 자막 불러오기(전체 내레이션 탭 & 대본 일괄 편집 모달), STEP 4 **학교 추천 색상 팔레트 6종 + WCAG 가독성 대비 배지**, STEP 3 **미사용 이미지 일괄 정리**와 SVG 로고 정화/용량 검사(2MB)를 지원합니다.
-- **대용량 저장 안정화 · 홈 JSON 드래그앤드롭 · 완전 오프라인 모바일 스튜디오:** `Y.store.ready()` 하이드레이션 보호·플레이어 단일 `AudioContext` 재사용, 홈 화면 `.json` 드래그앤드롭 자동 열기/복원·프로젝트 미디어 요약 배지, 3채널 믹서, WebVTT·유튜브 챕터, 독립 `9:16` 모바일 풀사이즈 재생, 하단 고정 모바일 3탭, `sw.js` `v3.5`를 지원합니다.
+- **대용량 저장 안정화 · 홈 JSON 드래그앤드롭 · 완전 오프라인 모바일 스튜디오:** `Y.store.ready()` 하이드레이션 보호·플레이어 단일 `AudioContext` 재사용, 홈 화면 `.json` 드래그앤드롭 자동 열기/복원·프로젝트 미디어 요약 배지, 3채널 믹서, WebVTT·유튜브 챕터, 독립 `9:16` 모바일 풀사이즈 재생, 하단 고정 모바일 3탭, `sw.js` `v4.0`을 지원합니다.
 
 ## 바로 실행하기
 
 1. 이 폴더 전체를 다운로드하거나 압축을 풉니다.
 2. **`index.html`을 Chrome 또는 Edge에서 엽니다.** 파일을 더블클릭해도 됩니다.
-3. 처음 안내(3가지 시작 경로: 샘플 바로 체험 · PRD로 시작 · 직접 만들기)를 고르거나, 홈의 **샘플 스타일 필터**와 각 샘플 카드의 **미리보기** 버튼으로 완성된 60초 영상을 바로 확인할 수 있습니다.
+3. 첫 시네마 표지 화면에서 **스튜디오 입장하기**, **PRD로 바로 시작**, 또는 **샘플 6편 먼저 감상하기**를 선택해 진입합니다(원하면 **다음부터 표지 건너뛰기**를 체크할 수 있습니다). 상단 **사용 방법** 버튼에서 언제든 3경로 안내를 다시 열 수 있습니다.
 
 권장 환경은 최신 데스크톱 Chrome / Edge, 태블릿, 모바일 Safari / Chrome입니다. 앱은 `file://`에서도 실행되며 네트워크 연결을 요구하지 않습니다(단, 브라우저 보안 정책상 마이크 직접 녹음은 `https://` GitHub Pages 또는 `localhost`에서 지원되며 `file://`에서는 음성 파일 업로드를 이용할 수 있고, 일부 모바일 인앱 브라우저에서 `MediaRecorder` 직접 녹화가 제한될 때는 단독 HTML·표지 PNG·ZIP 대체 저장 카드를 안내합니다). 다운로드한 HTML만 다른 폴더로 이동하면 편집기 CSS/JS를 찾을 수 없으므로 앱 폴더 전체를 함께 보관해야 합니다. 단독 HTML 영상 출력물과 MP4/WebM 동영상, 표지 PNG는 한 파일만 옮겨도 됩니다.
 
@@ -87,17 +91,17 @@ ZIP은 클라이언트에서 작성하는 UTF-8 ZIP STORE 형식(CRC32 포함)�
 
 대상 저장소: [gmlduqzhd123-lab/Making-Film](https://github.com/gmlduqzhd123-lab/Making-Film) · 공개 URL: [엽쌤스쿨 영상제작기](https://gmlduqzhd123-lab.github.io/Making-Film/)
 
-`main` 브랜치 루트에서 GitHub Pages로 자동 배포됩니다. 앱과 출력 영상은 상대 경로와 해시 라우팅을 사용하며 `.nojekyll`과 완전 오프라인 PWA 서비스 워커(`sw.js` v3.5)를 포함합니다. [GitHub 자동 반영 안내](docs/GITHUB-WORKFLOW.md).
+`main` 브랜치 루트에서 GitHub Pages로 자동 배포됩니다. 앱과 출력 영상은 상대 경로와 해시 라우팅을 사용하며 `.nojekyll`과 완전 오프라인 PWA 서비스 워커(`sw.js` v4.0)를 포함합니다. [GitHub 자동 반영 안내](docs/GITHUB-WORKFLOW.md).
 
 ## 파일 구조와 유지보수
 
 ```text
 index.html
-sw.js                         # PWA 오프라인 전체 에셋 선캐시 (making-film-v3.5, maskable 아이콘 포함)
-css/                          # 라이트·다크 테마 토큰, 스튜디오 베젤, 하단 고정 모바일 3탭·Safe Area, 인쇄 모자이크, 접근성
-js/app.js                     # 홈, 샘플 미니 프리뷰·필터, 전체 백업·복원, JSON 드래그앤드롭, 동적 theme-color, 라우팅
+sw.js                         # PWA 오프라인 전체 에셋 선캐시 (making-film-v4.0, css/intro.css · maskable 아이콘 포함)
+css/                          # 미드나잇 시네마 라운지 표지(intro.css), 라이트·다크 테마 토큰, 스튜디오 베젤, 모바일 3탭·Safe Area, 인쇄 모자이크, 접근성
+js/app.js                     # 미드나잇 시네마 표지(#intro)·건너뛰기 저장, 홈, 샘플 미니 프리뷰·필터, 전체 백업·복원, JSON 드래그앤드롭, 동적 theme-color
 js/store/projectStore.js      # 프로젝트 상태, Y.store.ready() 하이드레이션 보호, 기본 스타일·맞춤 색상·3채널 볼륨, LocalStorage+IndexedDB
-js/modules/icons.js           # 인라인 SVG 아이콘 시스템, 5종 오프라인 한글 글꼴 프리셋, 4종 디바이스 목업 정의
+js/modules/icons.js           # 인라인 SVG 아이콘 시스템(티켓·별 포함), 5종 오프라인 한글 글꼴 프리셋, 4종 디바이스 목업 정의
 js/modules/mediaStorage.js    # 대용량 미디어(이미지·로고·BGM·효과음·음성) IndexedDB 분산 저장·복원
 js/modules/qrGenerator.js     # 순수 JS ISO/IEC 18004 오프라인 QR 인코더 (V1–V14, 최대 458B)
 js/modules/soundBank.js       # 무용량 5종 루프 BGM + 7종 교육용 PCM WAV 효과음, 단일 채널 음성 미리듣기(150% 증폭)
@@ -111,7 +115,7 @@ data/                         # JSON 사전 + file:// 호환 오프라인 catalo
 sample-projects/              # 6개 독립 JSON 샘플
 assets/                       # 로고, PWA 아이콘(192/512/maskable-512)과 자체 제작 예시 화면
 tools/sync-catalog.cjs        # 선택적 유지보수 도구
-tests/                        # prd-parser, prd-e2e, e2e, v2-features, v2.1-polish, v3-design, v3.1-ux, v3.2-mobile, v3.3-studio, v3.4-quality
+tests/                        # prd-parser, prd-e2e, e2e, v2-features, v2.1-polish, v3-design, v3.1-ux, v3.2-mobile, v3.3-studio, v3.4-quality, v4-cinema
 docs/                         # 사용 안내, PRD 대비표, 검증 기록, 최신 스크린샷
 ```
 
@@ -130,6 +134,7 @@ node tests/v3.1-ux.cjs
 node tests/v3.2-mobile.cjs
 node tests/v3.3-studio.cjs
 node tests/v3.4-quality.cjs
+node tests/v4-cinema.cjs
 ```
 
 자세한 문서는 [간단 사용 안내](docs/USER-GUIDE.md), [PRD 구현 상태](docs/PRD-STATUS.md), [검증 기록](docs/TEST-REPORT.md)을 참고하세요.

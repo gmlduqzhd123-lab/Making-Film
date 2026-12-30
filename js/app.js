@@ -1,6 +1,6 @@
 (() => {
  const Y=window.YVM,$=s=>document.querySelector(s),e=Y.esc;
- let inEditor=false, searchQuery='', sortBy='updated', sampleFilter='all', previewModalPlayer=null;
+ let inEditor=false, inIntro=false, searchQuery='', sortBy='updated', sampleFilter='all', previewModalPlayer=null;
  const STYLE_COLORS={Adventure:'#23b5a9',Emotional:'#a66c87','Modern Education':'#3867f4',Game:'#7959d4',Cinematic:'#b68d4d','Traditional Korea':'#b46b46',Retro:'#d98542',Minimal:'#64748b'};
  const SAMPLE_GROUPS={
    all:()=>true,
@@ -9,10 +9,15 @@
    mood:p=>['Emotional','Cinematic'].includes(p.style)
  };
 
+ function syncThemeColor(){
+   const mode=document.documentElement.dataset.theme==='dark'?'dark':'light';
+   const color=inIntro?'#0d1426':(mode==='dark'?'#0b1220':'#3867f4');
+   document.querySelector('meta[name="theme-color"]')?.setAttribute('content',color);
+ }
  function applyTheme(theme){
    const mode=theme==='dark'?'dark':'light';
    document.documentElement.dataset.theme=mode;
-   document.querySelector('meta[name="theme-color"]')?.setAttribute('content',mode==='dark'?'#0b1220':'#3867f4');
+   syncThemeColor();
    const btn=$('#theme-toggle');
    if(btn){
      btn.innerHTML=Y.icon(mode==='dark'?'sun':'moon',15);
@@ -20,6 +25,13 @@
      btn.setAttribute('aria-pressed',String(mode==='dark'));
    }
    try{localStorage.setItem('yeopssam-theme',mode);}catch{}
+ }
+ function isSkipIntro(){try{return localStorage.getItem('yeopssam-skip-intro')==='1';}catch{return false;}}
+ function setSkipIntro(skip){try{if(skip)localStorage.setItem('yeopssam-skip-intro','1');else localStorage.removeItem('yeopssam-skip-intro');}catch{}}
+ function shouldShowIntro(){
+   if(location.hash==='#intro')return true;
+   if(location.hash&&location.hash!=='#')return false;
+   return !isSkipIntro();
  }
  let savedTheme='light';
  try{savedTheme=localStorage.getItem('yeopssam-theme')||'light';}catch{}
@@ -97,15 +109,131 @@
    document.querySelectorAll('[data-sample-preview]').forEach(b=>b.onclick=()=>openSamplePreview(b.dataset.samplePreview));
  }
 
- function home(){
+ function renderIntro(){
+  if(inEditor)Y.store.save();
+  Y.leaveEditor();
+  inEditor=false;
+  inIntro=true;
+  document.body.classList.add('intro-active');
+  syncThemeColor();
+  const skipChecked=isSkipIntro();
+  $('#app').innerHTML=`<section class="cinema-intro" id="cinema-intro" aria-label="엽쌤스쿨 영상제작기 시작 표지">
+    <div class="intro-bar">
+      <div class="intro-brand">
+        <img src="assets/icons/logo.svg" alt="" width="34" height="34">
+        <span class="intro-brand-text">엽쌤스쿨 <b>영상제작기</b></span>
+      </div>
+      <span class="intro-premiere-pill">${Y.icon('star',11)} PREMIERE STUDIO</span>
+    </div>
+    <div class="intro-stage">
+      <div class="intro-mascot-wrap">
+        <svg viewBox="0 0 380 185" class="intro-mascot-svg" role="img" aria-label="릴이 돌아가는 귀여운 미니 영사기 마스코트와 황금빛 빔">
+          <defs>
+            <linearGradient id="introBeamGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+              <stop offset="0%" stop-color="#FFE08A" stop-opacity="0.64"/>
+              <stop offset="100%" stop-color="#FFE08A" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <polygon class="intro-beam" points="196,104 364,28 364,174" fill="url(#introBeamGrad)"/>
+          <g class="intro-float">
+            <rect x="252" y="64" width="38" height="28" rx="8" fill="rgba(255,255,255,0.14)" stroke="rgba(255,224,138,0.58)" stroke-width="1.4"/>
+            <polygon points="267,72 278,78 267,84" fill="#FFE08A"/>
+          </g>
+          <g class="intro-float-rev">
+            <circle cx="316" cy="112" r="15" fill="rgba(255,143,163,0.22)" stroke="rgba(255,143,163,0.72)" stroke-width="1.4"/>
+            <path d="M315 117v-9.5l6.5-1.5v7.5" fill="none" stroke="#FFB3C1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="312.8" cy="117.2" r="2.3" fill="#FFB3C1"/>
+            <circle cx="319.3" cy="114.2" r="2.1" fill="#FFB3C1"/>
+          </g>
+          <g class="intro-sparkle">
+            <path d="M294 46 L296.5 52 L302.5 54.5 L296.5 57 L294 63 L291.5 57 L285.5 54.5 L291.5 52 Z" fill="#FFE08A"/>
+          </g>
+          <g class="intro-sparkle intro-sparkle-delay">
+            <path d="M242 126 L244 131 L249 133 L244 135 L242 140 L240 135 L235 133 L240 131 Z" fill="#5CE1E6"/>
+          </g>
+          <g class="intro-float">
+            <ellipse cx="132" cy="168" rx="54" ry="8" fill="#060A15" opacity="0.45"/>
+            <g class="intro-reel">
+              <circle cx="100" cy="60" r="24" fill="#2A3B66" stroke="#FFE08A" stroke-width="3"/>
+              <circle cx="100" cy="60" r="6" fill="#FFE08A"/>
+              <circle cx="100" cy="45" r="4" fill="#131C33"/>
+              <circle cx="100" cy="75" r="4" fill="#131C33"/>
+              <circle cx="85" cy="60" r="4" fill="#131C33"/>
+              <circle cx="115" cy="60" r="4" fill="#131C33"/>
+            </g>
+            <g class="intro-reel intro-reel-fast">
+              <circle cx="154" cy="64" r="20" fill="#2A3B66" stroke="#5CE1E6" stroke-width="3"/>
+              <circle cx="154" cy="64" r="5" fill="#5CE1E6"/>
+              <circle cx="154" cy="52" r="3.5" fill="#131C33"/>
+              <circle cx="154" cy="76" r="3.5" fill="#131C33"/>
+              <circle cx="142" cy="64" r="3.5" fill="#131C33"/>
+              <circle cx="166" cy="64" r="3.5" fill="#131C33"/>
+            </g>
+            <path d="M178 96 L202 86 L202 122 L178 112 Z" fill="#FFE08A"/>
+            <rect x="198" y="84" width="7" height="40" rx="3.5" fill="#FFF4CC"/>
+            <rect x="76" y="76" width="106" height="74" rx="22" fill="#F8FAFC"/>
+            <rect x="82" y="82" width="94" height="62" rx="17" fill="#EEF3FF"/>
+            <g class="intro-blink">
+              <circle cx="112" cy="110" r="5.8" fill="#16213E"/>
+              <circle cx="114" cy="108" r="2" fill="#FFFFFF"/>
+              <circle cx="146" cy="110" r="5.8" fill="#16213E"/>
+              <circle cx="148" cy="108" r="2" fill="#FFFFFF"/>
+            </g>
+            <ellipse cx="100" cy="119" rx="6" ry="3.4" fill="#FF8FA3" opacity="0.65"/>
+            <ellipse cx="158" cy="119" rx="6" ry="3.4" fill="#FF8FA3" opacity="0.65"/>
+            <path d="M122 119 Q129 126 136 119" fill="none" stroke="#16213E" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M104 150 L96 164 M154 150 L162 164 M129 150 L129 164" stroke="#FFE08A" stroke-width="4.5" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+      <div class="intro-eyebrow">NOW SHOWING · YOUR CLASSROOM</div>
+      <h1 class="intro-title">교실 속 작은 웹앱,<br><span class="intro-gradient">오늘의 주인공</span>이 되다.</h1>
+      <p class="intro-lead">복잡한 편집 프로그램은 내려놓으세요. 스크린샷과 설명만 넣으면<br class="intro-br"> BGM·목소리·자막이 어우러진 60초 소개영상이 눈앞에서 상영됩니다.</p>
+      <div class="intro-cta-row">
+        <button type="button" id="enter-studio" class="cinema-ticket-btn">${Y.icon('ticket',18)}<span>스튜디오 입장하기</span><span class="ticket-tag">FREE</span></button>
+        <button type="button" id="intro-prd" class="intro-glass-btn">${Y.icon('sparkle',15)}<span>PRD로 바로 시작</span></button>
+      </div>
+      <div class="intro-micro">
+        <button type="button" id="intro-samples" class="intro-link-btn">샘플 6편 먼저 감상하기</button>
+        <span class="intro-dot" aria-hidden="true">•</span>
+        <label class="intro-skip-label"><input type="checkbox" id="intro-skip"${skipChecked?' checked':''}><span>다음부터 표지 건너뛰기</span></label>
+      </div>
+    </div>
+    <div class="intro-foot">
+      <span><i></i>서버 · 가입 · API Key 없음</span>
+      <span><i></i>MP4 · WebM · HTML · ZIP 저장</span>
+      <span><i></i>이 기기에서 100% 안전 처리</span>
+    </div>
+  </section>`;
+  $('#enter-studio').onclick=()=>enterStudio('home');
+  $('#intro-prd').onclick=()=>enterStudio('home',()=>Y.openPRDImport());
+  $('#intro-samples').onclick=()=>enterStudio('samples');
+  $('#intro-skip').onchange=ev=>setSkipIntro(ev.target.checked);
+  window.scrollTo(0,0);
+ }
+
+ function enterStudio(targetHash,after){
+  inIntro=false;
+  document.body.classList.remove('intro-active');
+  syncThemeColor();
+  const hash=targetHash||'home';
+  try{history.replaceState(null,'','#'+hash);}catch{location.hash=hash;}
+  home(true);
+  if(hash==='samples')$('#samples')?.scrollIntoView({behavior:'smooth'});
+  else window.scrollTo(0,0);
+  if(typeof after==='function')after();
+ }
+
+ function home(reveal){
   if(inEditor)Y.store.save();Y.leaveEditor();inEditor=false;
+  if(inIntro){inIntro=false;document.body.classList.remove('intro-active');syncThemeColor();}
   const projects=Y.store.all();
   const visible=filteredProjects(projects);
   const visibleSamples=Y.catalog.samples.filter(SAMPLE_GROUPS[sampleFilter]||SAMPLE_GROUPS.all);
   const usage=Y.store.usage();
   const usageClass=usage.percent>=85?'danger':usage.percent>=65?'warn':'';
   const storageText=usage.idbBytes?`${(usage.bytes/1048576).toFixed(1)}MB · 대용량 ${(usage.idbBytes/1048576).toFixed(1)}MB`:`${(usage.bytes/1048576).toFixed(1)}MB / 5MB`;
-  $('#app').innerHTML=`<div class="home" id="home-drop-zone"><div id="home-drop-cue" class="home-drop-cue" hidden><span>${Y.icon('upload',22)}</span><strong>project.json 또는 전체 백업 파일을 놓아 바로 불러오세요</strong></div><section class="hero"><div><div class="eyebrow">FOR TEACHERS, BY TEACHERS</div><h1>웹앱 하나,<br><em>영상 한 편.</em></h1><p>좋은 웹앱을 만들었다면, 이제 보여줄 차례입니다.<br>소개영상 제작은 엽쌤스쿨 영상제작기가 도와드립니다.</p><div class="actions"><button id="new-project" class="primary large">＋ 내 웹앱 영상 만들기</button><button id="import-project" class="large">프로젝트 불러오기</button></div><span class="hero-note">무료로, 가입 없이. 내 화면과 이야기만 준비하세요.</span></div><div class="hero-art"><button type="button" class="mock-player" id="hero-preview-btn" aria-label="대표 샘플 영상 미리보기"><span class="tiny">YOUR CLASSROOM, YOUR STORY</span><strong>교사가 만든 좋은 수업,<br>더 많은 교실에 닿도록.</strong><span class="play-row"><span class="play-circle" aria-hidden="true">${Y.icon('play',18)}</span><span class="play-hint">클릭해서 샘플 영상 바로 보기</span></span></button><div class="floating-tag">60초, 우리 수업의 가능성</div></div></section><div class="steps-strip"><span><b>01</b>웹앱 정보 입력</span><span><b>02</b>화면과 특징 선택</span><span><b>03</b>60초 영상 구성</span><span><b>04</b>녹음·동영상 저장</span></div><section id="projects"><div class="section-head"><div><h2>내 프로젝트</h2><p class="hint">이 브라우저에 저장한 이야기 · JSON 파일을 끌어다 놓아 바로 불러올 수 있어요</p></div><div class="actions"><span class="storage-pill ${usageClass}"><span class="mini-bar"><i style="width:${usage.percent}%"></i></span>${storageText}</span><span class="hint num">${projects.length}개 프로젝트</span>${projects.length?`<button type="button" id="backup-all-projects" class="small">${Y.icon('download',13)} 전체 백업</button>`:''}<button type="button" id="restore-all-projects" class="small quiet">${Y.icon('upload',13)} 백업 복원</button></div></div>${projects.length>=2?`<div class="dashboard-tools"><input type="search" id="project-search" value="${e(searchQuery)}" placeholder="프로젝트 이름·스타일 검색…" aria-label="프로젝트 검색"><select id="project-sort" aria-label="프로젝트 정렬"><option value="updated" ${sortBy==='updated'?'selected':''}>최근 수정순</option><option value="title" ${sortBy==='title'?'selected':''}>이름순</option></select></div>`:''}<div id="project-list-wrap">${visible.length?`<div class="card-grid">${visible.map(projectCard).join('')}</div>`:(projects.length?'<div class="empty">검색어와 일치하는 프로젝트가 없습니다.</div>':'<div class="empty">아직 저장한 영상이 없어요. 새 영상이나 샘플로 첫 이야기를 시작해 보세요.<div class="actions"><button type="button" class="small primary" id="empty-sample-start">▶ 대표 샘플로 바로 시작</button><button type="button" class="small" id="empty-prd-start">✦ PRD 문서로 시작</button></div></div>')}</div></section><section id="samples"><div class="section-head"><div><h2>이런 영상은 어떨까요?</h2><p class="hint">6개의 샘플을 미리 보거나 열고, 내 웹앱에 맞게 바꿔 보세요.</p></div><div class="filter-chips" role="group" aria-label="샘플 스타일 필터">${[['all','전체 6개'],['edu','수업·교과'],['play','놀이·활동'],['mood','감성·시네마']].map(([k,lbl])=>`<button type="button" class="filter-chip ${sampleFilter===k?'active':''}" data-sample-filter="${k}" aria-pressed="${sampleFilter===k}">${lbl}</button>`).join('')}</div></div><div id="sample-grid" class="card-grid">${visibleSamples.map(sampleCard).join('')}</div></section></div>`;
+  $('#app').innerHTML=`<div class="home${reveal?' home-reveal':''}" id="home-drop-zone"><div id="home-drop-cue" class="home-drop-cue" hidden><span>${Y.icon('upload',22)}</span><strong>project.json 또는 전체 백업 파일을 놓아 바로 불러오세요</strong></div><section class="hero"><div><div class="eyebrow">${Y.icon('star',11)} FOR TEACHERS, BY TEACHERS</div><h1>웹앱 하나,<br><em>영상 한 편.</em></h1><p>좋은 웹앱을 만들었다면, 이제 보여줄 차례입니다.<br>소개영상 제작은 엽쌤스쿨 영상제작기가 도와드립니다.</p><div class="actions"><button id="new-project" class="primary large">＋ 내 웹앱 영상 만들기</button><button id="import-project" class="large">프로젝트 불러오기</button></div><span class="hero-note">무료로, 가입 없이. 내 화면과 이야기만 준비하세요.</span></div><div class="hero-art"><button type="button" class="mock-player" id="hero-preview-btn" aria-label="대표 샘플 영상 미리보기"><span class="tiny">${Y.icon('star',10)} NOW SHOWING · YOUR CLASSROOM</span><strong>교사가 만든 좋은 수업,<br>더 많은 교실에 닿도록.</strong><span class="play-row"><span class="play-circle" aria-hidden="true">${Y.icon('play',18)}</span><span class="play-hint">클릭해서 샘플 영상 바로 보기</span></span></button><div class="floating-tag">60초, 우리 수업의 가능성</div></div></section><div class="steps-strip"><span><b>01</b>웹앱 정보 입력</span><span><b>02</b>화면과 특징 선택</span><span><b>03</b>60초 영상 구성</span><span><b>04</b>녹음·동영상 저장</span></div><section id="projects"><div class="section-head"><div><h2>내 프로젝트</h2><p class="hint">이 브라우저에 저장한 이야기 · JSON 파일을 끌어다 놓아 바로 불러올 수 있어요</p></div><div class="actions"><span class="storage-pill ${usageClass}"><span class="mini-bar"><i style="width:${usage.percent}%"></i></span>${storageText}</span><span class="hint num">${projects.length}개 프로젝트</span>${projects.length?`<button type="button" id="backup-all-projects" class="small">${Y.icon('download',13)} 전체 백업</button>`:''}<button type="button" id="restore-all-projects" class="small quiet">${Y.icon('upload',13)} 백업 복원</button></div></div>${projects.length>=2?`<div class="dashboard-tools"><input type="search" id="project-search" value="${e(searchQuery)}" placeholder="프로젝트 이름·스타일 검색…" aria-label="프로젝트 검색"><select id="project-sort" aria-label="프로젝트 정렬"><option value="updated" ${sortBy==='updated'?'selected':''}>최근 수정순</option><option value="title" ${sortBy==='title'?'selected':''}>이름순</option></select></div>`:''}<div id="project-list-wrap">${visible.length?`<div class="card-grid">${visible.map(projectCard).join('')}</div>`:(projects.length?'<div class="empty">검색어와 일치하는 프로젝트가 없습니다.</div>':'<div class="empty">아직 저장한 영상이 없어요. 새 영상이나 샘플로 첫 이야기를 시작해 보세요.<div class="actions"><button type="button" class="small primary" id="empty-sample-start">▶ 대표 샘플로 바로 시작</button><button type="button" class="small" id="empty-prd-start">✦ PRD 문서로 시작</button></div></div>')}</div></section><section id="samples"><div class="section-head"><div><h2>이런 영상은 어떨까요?</h2><p class="hint">6개의 샘플을 미리 보거나 열고, 내 웹앱에 맞게 바꿔 보세요.</p></div><div class="filter-chips" role="group" aria-label="샘플 스타일 필터">${[['all','전체 6개'],['edu','수업·교과'],['play','놀이·활동'],['mood','감성·시네마']].map(([k,lbl])=>`<button type="button" class="filter-chip ${sampleFilter===k?'active':''}" data-sample-filter="${k}" aria-pressed="${sampleFilter===k}">${lbl}</button>`).join('')}</div></div><div id="sample-grid" class="card-grid">${visibleSamples.map(sampleCard).join('')}</div></section></div>`;
   $('#new-project').insertAdjacentHTML('afterend',`<button id="prd-new" class="large">${Y.icon('sparkle',15)} PRD로 영상 만들기</button>`);
   $('#prd-new').onclick=Y.openPRDImport;
   $('#new-project').onclick=newProject;
@@ -180,10 +308,20 @@
  function navigateEditor(){if(location.hash==='#editor')route();else location.hash='editor';}
  Y.openPRDProject=project=>{const current=Y.store.get();if(current&&(current.title||current.scenes.length||current.images.length))Y.store.save();Y.store.open(project);Y.enterEditor(5);navigateEditor();Y.store.save();};
  function newProject(){Y.store.save();Y.store.open(Y.store.fresh());Y.enterEditor(1);navigateEditor();}
- function route(){if(location.hash==='#editor'&&Y.store.get()){inEditor=true;Y.renderEditor();window.scrollTo(0,0);}else home();}
- Y.store.subscribe(()=>{if(inEditor)Y.renderEditor();else if(location.hash!=='#editor')home();});
+ function route(){
+  if(location.hash==='#editor'&&Y.store.get()){
+    if(inIntro){inIntro=false;document.body.classList.remove('intro-active');syncThemeColor();}
+    inEditor=true;Y.renderEditor();window.scrollTo(0,0);
+  }else if(shouldShowIntro()){
+    renderIntro();
+  }else{
+    home();
+  }
+ }
+ Y.store.subscribe(()=>{if(inEditor)Y.renderEditor();else if(!inIntro&&location.hash!=='#editor')home();});
  window.addEventListener('hashchange',route);
- document.querySelectorAll('a[href="#home"]').forEach(a=>a.addEventListener('click',ev=>{if(!inEditor)return;ev.preventDefault();try{history.pushState(null,'','#home');}catch{location.hash='home';}route();}));
+ document.querySelectorAll('a[href="#home"]').forEach(a=>a.addEventListener('click',ev=>{if(!inEditor&&!inIntro)return;ev.preventDefault();try{history.pushState(null,'','#home');}catch{location.hash='home';}route();}));
+ document.querySelectorAll('a[href="#intro"]').forEach(a=>a.addEventListener('click',ev=>{ev.preventDefault();try{history.pushState(null,'','#intro');}catch{location.hash='intro';}route();}));
  $('#project-file').onchange=async ev=>{const file=ev.target.files[0];ev.target.value='';if(!file)return;try{const project=await Y.importProject(file);Y.store.save();Y.store.open(project);Y.enterEditor(project.scenes.length?5:1);navigateEditor();Y.toast('이미지와 장면을 포함한 프로젝트를 불러왔습니다.');}catch(error){Y.toast(error.message);}};
  if($('#backup-file'))$('#backup-file').onchange=async ev=>{
    const file=ev.target.files[0];ev.target.value='';if(!file)return;
@@ -240,7 +378,5 @@
   else if(!ctrl&&!ev.altKey&&!ev.target.closest('[role="tablist"]')&&(ev.key==='ArrowLeft'||ev.key==='ArrowRight')){ev.preventDefault();Y.stepScene?.(ev.key==='ArrowLeft'?-1:1);}
  });
  route();
- let seen=false;try{seen=localStorage.getItem('yeopssam-onboarded')==='1';}catch{}
- if(!seen){$('#help').click();try{localStorage.setItem('yeopssam-onboarded','1');}catch{}}
  if('speechSynthesis' in window)speechSynthesis.getVoices();
 })();

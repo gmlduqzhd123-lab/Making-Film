@@ -25,7 +25,7 @@ const SAMPLE_SVG = Buffer.from(
 (async () => {
   await check('sw.js v3 precaches icons.js and all listed assets exist on disk', async () => {
     const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-    assert.ok(sw.includes('making-film-v3'), 'sw.js should use making-film-v3 cache version');
+    assert.match(sw, /making-film-v[3-9]/, 'sw.js should use making-film-v3 or newer cache version');
     const block = sw.match(/APP_SHELL\s*=\s*\[([\s\S]*?)\]/)?.[1] || '';
     const entries = Array.from(block.matchAll(/'([^']+)'/g), m => m[1]);
     assert.ok(entries.includes('./js/modules/icons.js'), 'sw.js APP_SHELL must include ./js/modules/icons.js');
@@ -48,6 +48,8 @@ const SAMPLE_SVG = Buffer.from(
   await page.goto(fileURL(path.join(root, 'index.html')));
 
   await check('3-way onboarding modal and refined SVG topbar hierarchy work cleanly', async () => {
+    await page.locator('#enter-studio').click();
+    await page.locator('#help').click();
     assert.ok(await page.locator('#help-sample').isVisible(), 'onboarding should offer #help-sample');
     assert.ok(await page.locator('#help-prd').isVisible(), 'onboarding should offer #help-prd');
     assert.ok(await page.locator('#help-new').isVisible(), 'onboarding should offer #help-new');

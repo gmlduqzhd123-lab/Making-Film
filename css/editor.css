@@ -116,8 +116,8 @@
 .audio-voice-seg{border:1px solid var(--line);background:var(--surface-alt);border-radius:4px;padding:0;min-width:10px;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--muted);overflow:hidden}
 .audio-voice-seg.has-voice{background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.45);color:#dc2626}
 .audio-voice-seg.has-sfx:not(.has-voice){background:rgba(35,181,169,.14);border-color:rgba(35,181,169,.4);color:var(--badge-local-ink)}
-.playhead{position:absolute;left:0;top:-5px;bottom:-5px;width:2px;background:#f18f29;pointer-events:none;z-index:5}
-.playhead:before{content:'';position:absolute;top:-3px;left:-4px;width:10px;height:8px;background:#f18f29;clip-path:polygon(0 0,100% 0,50% 100%)}
+.playhead{position:absolute;left:0;top:-5px;bottom:-5px;width:2px;background:#F5B841;box-shadow:0 0 8px rgba(245,184,65,.5);pointer-events:none;z-index:5}
+.playhead:before{content:'';position:absolute;top:-3px;left:-4px;width:10px;height:8px;background:#F5B841;clip-path:polygon(0 0,100% 0,50% 100%)}
 .scene-add-split{position:relative;display:inline-flex;align-items:center}
 .scene-add-split #scene-add{border-top-right-radius:0;border-bottom-right-radius:0}
 .scene-add-split #scene-add-menu{border-top-left-radius:0;border-bottom-left-radius:0;border-left:none;padding:5px 6px}

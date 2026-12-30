@@ -19,7 +19,7 @@ const fileURL = p => 'file:///' + p.replace(/\\/g, '/');
     const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
     assert.ok(html.includes('viewport-fit=cover'), 'index.html viewport meta must include viewport-fit=cover');
-    assert.match(sw, /making-film-v3\.[3-9]/, 'sw.js should use cache version >= making-film-v3.3');
+    assert.match(sw, /making-film-v(3\.[3-9]|[4-9]\.\d+)/, 'sw.js should use cache version >= making-film-v3.3');
   });
 
   browser = await chromium.launch({ headless: true, channel: process.env.YVM_BROWSER_CHANNEL || 'chrome' });
@@ -39,6 +39,8 @@ const fileURL = p => 'file:///' + p.replace(/\\/g, '/');
   await page.goto(fileURL(path.join(root, 'index.html')));
 
   await check('Touch device onboarding modal displays touch-only tips and hides desktop-only shortcuts', async () => {
+    await page.locator('#enter-studio').click();
+    await page.locator('#help').click();
     await page.waitForSelector('#modal[open]');
     const touchCount = await page.evaluate(() =>
       Array.from(document.querySelectorAll('#modal .touch-only')).filter(el => getComputedStyle(el).display !== 'none').length

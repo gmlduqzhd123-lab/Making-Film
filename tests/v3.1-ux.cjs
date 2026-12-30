@@ -25,7 +25,7 @@ const fileURL = p => 'file:///' + p.replace(/\\/g, '/');
 
   const page = await context.newPage();
   await page.goto(fileURL(path.join(root, 'index.html')));
-  await page.locator('#close-modal').click();
+  await page.locator('#enter-studio').click();
 
   await check('Home sample cards show mini browser screen previews and empty state offers 1-click actions', async () => {
     assert.equal(await page.locator('.sample-card .cover-mini img').count(), 6);

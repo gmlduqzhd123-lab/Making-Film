@@ -20,7 +20,7 @@ const fileURL = p => 'file:///' + p.replace(/\\/g, '/');
     const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
     const ve = fs.readFileSync(path.join(root, 'js/modules/videoExporter.js'), 'utf8');
     const pl = fs.readFileSync(path.join(root, 'js/ui/player.js'), 'utf8');
-    assert.ok(sw.includes('making-film-v3.5'), 'sw.js must be making-film-v3.5');
+    assert.ok(/making-film-v(3\.[5-9]|[4-9]\.\d+)/.test(sw), 'sw.js must be making-film-v3.5 or newer');
     const decodePos = ve.indexOf('const decodedBgm =');
     const nowPos = ve.indexOf('const now = audioCtx.currentTime');
     assert.ok(decodePos > 0 && nowPos > decodePos, 'audio decoding must finish BEFORE capturing AudioContext now timestamp');
@@ -39,7 +39,7 @@ const fileURL = p => 'file:///' + p.replace(/\\/g, '/');
 
   const page = await context.newPage();
   await page.goto(fileURL(path.join(root, 'index.html')));
-  await page.locator('#close-modal').click();
+  await page.locator('#enter-studio').click();
 
   await check('Y.store.ready() resolves cleanly and hasUnhydrated() detects idb:// pointers', async () => {
     const res = await page.evaluate(async () => {
